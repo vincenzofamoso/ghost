@@ -2,14 +2,15 @@
 // account deployment, background polling, or production configuration changes.
 import { writeFile } from "node:fs/promises";
 import { identity, generateOutput, signPlan, destroy } from "../src/stealth.mjs";
-import { makePlan, rpcTransaction, DEVNET_ID } from "../src/frames.mjs";
+import { makePlan, frameCallRequest, DEVNET_ID } from "../src/frames.mjs";
 import { RPC } from "../src/network.mjs";
+import { ACCOUNT_VERSION } from "../src/account.mjs";
 
 const upstream = "*reth*";
 const report = {
   checkedAt: new Date().toISOString(), endpoint: RPC, upstream,
   scope: "Read-only calls and estimates with virtual sender balances. No broadcasts, frame receipts or inclusion evidence.",
-  chainId: null, client: null, results: [], passed: false,
+  chainId: null, accountVersion: ACCOUNT_VERSION, client: null, results: [], passed: false,
 };
 let requestId = 0;
 async function request(method, params = []) {
@@ -28,19 +29,6 @@ async function request(method, params = []) {
   };
 }
 
-// Reth's call/estimate request dialect uses from, executionGas and stateGas.
-// Omit blobVersionedHashes: [] because some clients misclassify it as a blob tx.
-function callRequest(tx) {
-  const call = rpcTransaction(tx);
-  delete call.blobVersionedHashes;
-  delete call.nonceKeys;
-  delete call.sender;
-  call.frames = call.frames.map(({ gasLimit, stateGasLimit, ...frame }) => ({
-    ...frame, executionGas: gasLimit, stateGas: stateGasLimit,
-  }));
-  return call;
-}
-
 try {
   const chain = await request("eth_chainId");
   if (BigInt(chain.result ?? 0) !== BigInt(DEVNET_ID)) throw Error("Wrong devnet chain ID");
@@ -55,7 +43,7 @@ try {
         destination: "0x" + "12".repeat(20), amount: 1000000000000n,
       });
       await signPlan(owner, output, tx);
-      const valid = callRequest(tx);
+      const valid = frameCallRequest(tx);
       const corrupt = structuredClone(valid);
       corrupt.frames[0].data = corrupt.frames[0].data.slice(0, -2) +
         (corrupt.frames[0].data.endsWith("00") ? "01" : "00");

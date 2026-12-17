@@ -2,7 +2,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { FACTORY_CODE_HASH } from "../src/account.mjs";
-import { toHex, keccak256 } from "viem";
+import { toHex, keccak256, fromRlp, padHex } from "viem";
 const base = process.env.BASE_URL || "http://127.0.0.1:19041/",
   dir = process.env.ARTIFACT_DIR || "/home/ops/output/ghost/browser";
 await mkdir(dir, { recursive: true });
@@ -59,9 +59,12 @@ try {
   let balances = "0x0",
     code = "0x",
     simulationMode = "unavailable",
+    preflightStep = 0,
     releaseSimulation,
     simulationStarted,
-    networkCalls = [];
+    networkCalls = [],
+    receiptMode = "pending",
+    submittedFrames;
   const factory =
     "0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe03601600081602082378035828234f58015156039578182fd5b8082525050506014600cf3";
   check(
@@ -82,27 +85,45 @@ try {
       result = q.params[0].toLowerCase().includes("4e59b448") ? factory : code;
     else if (q.method === "eth_getTransactionCount") result = "0x0";
     else if (q.method === "eth_getLogs") result = [];
-    else if (q.method === "eth_getTransactionReceipt") result = null;
-    else if (q.method === "eth_simulateV1") {
+    else if (q.method === "eth_getTransactionReceipt") {
+      result = null;
+      if (receiptMode !== "pending") {
+        const logs = receiptMode === "paid" ? [{
+          address: "0xfffffffffffffffffffffffffffffffffffffffe",
+          topics: [keccak256(toHex("Transfer(address,address,uint256)")), padHex(first, { size: 32 }),
+            padHex("0x" + "33".repeat(20), { size: 32 })],
+          data: "0x" + submittedFrames.at(-1)[5].slice(42),
+        }] : [];
+        result = { transactionHash: q.params[0], status: "0x1", blockNumber: "0x9000",
+          gasUsed: "0x100", effectiveGasPrice: "0x1",
+          frameReceipts: submittedFrames.map((_, i) => ({ status: "0x1", gasUsed: "0x10",
+            logs: i === submittedFrames.length - 1 ? logs : [] })),
+        };
+      }
+    }
+    else if (q.method === "eth_call" || q.method === "eth_estimateGas") {
       if (simulationMode === "unavailable") {
         await route.fulfill({ status: 406, body: "Not Acceptable" });
         return;
       }
-      const frames = q.params[0].blockStateCalls[0].calls[0].frames
-        .map(() => ({ status: "0x1", gasUsed: "0x10" }));
-      if (simulationMode === "partial") frames.pop();
-      if (simulationMode === "delayed") {
+      const first = q.method === "eth_call" && ++preflightStep === 1;
+      if (simulationMode === "delayed" && first) {
         await new Promise((resolve) => {
           releaseSimulation = resolve;
           simulationStarted();
         });
       }
-      await route.fulfill({ json: {
-        jsonrpc: "2.0", id: q.id,
-        result: [{ calls: [{ frameReceipts: frames }] }],
-      } });
-      return;
+      if (first && simulationMode !== "partial") {
+        await route.fulfill({ status: 500, json: {
+          jsonrpc: "2.0", id: q.id,
+          error: { code: -32603, message: "EIP-8141 proof frame failed" },
+        } });
+        return;
+      }
+      result = q.method === "eth_call" ? "0x" : "0x11d350";
     } else if (q.method === "eth_sendRawTransaction") {
+      submittedFrames = fromRlp("0x" + q.params[0].slice(4), "hex")[4];
+      code = "0x" + submittedFrames.find((f) => f[0] === "0x")[5].slice(96);
       await route.fulfill({
         json: {
           jsonrpc: "2.0",
@@ -271,28 +292,31 @@ try {
     "unavailable simulation is not shown as successful",
   );
   simulationMode = "partial";
+  preflightStep = 0;
   await p.locator("#simulate").click();
   await p.waitForFunction(() =>
-    document.querySelector("#simulation-status").textContent.includes("count does not match"),
+    document.querySelector("#simulation-status").textContent.includes("invalid proof"),
   );
   check(
-    !(await p.locator("#simulation-status").textContent()).includes("simulated successfully"),
-    "partial frame evidence cannot establish full-plan simulation success",
+    !(await p.locator("#simulation-status").textContent()).includes("Reth call and gas estimate passed"),
+    "client ignoring proof frames cannot pass preflight",
   );
   simulationMode = "complete";
+  preflightStep = 0;
   await p.locator("#simulate").click();
   await p.waitForFunction(() =>
-    document.querySelector("#simulation-status").textContent.includes("All planned frames simulated successfully"),
+    document.querySelector("#simulation-status").textContent.includes("Reth call and gas estimate passed"),
   );
   check(
     (await p.locator("#simulation-status").textContent()).includes("No transaction was submitted"),
-    "complete simulation is explicitly distinct from transaction inclusion",
+    "successful preflight is explicitly distinct from transaction inclusion",
   );
   check(
     networkCalls.filter((q) => q.method === "eth_sendRawTransaction").length === 0,
     "simulation never submits a transaction",
   );
   simulationMode = "delayed";
+  preflightStep = 0;
   const started = new Promise((resolve) => { simulationStarted = resolve; });
   await p.locator("#simulate").click();
   await started;
@@ -300,7 +324,7 @@ try {
   releaseSimulation();
   await p.waitForFunction(() => !document.querySelector("#prepare").disabled);
   check(
-    (await p.locator("#simulation-status").textContent()) === "No network simulation for the current inputs.",
+    (await p.locator("#simulation-status").textContent()) === "No network preflight for the current inputs.",
     "delayed simulation evidence is discarded after spend inputs change",
   );
   check(
@@ -311,6 +335,11 @@ try {
   await p.waitForFunction(
     () => !document.querySelector("#plan-details").hidden,
   );
+  simulationMode = "complete";
+  preflightStep = 0;
+  await p.locator("#simulate").click();
+  await p.waitForFunction(() => document.querySelector("#simulation-status").textContent.includes("Reth call and gas estimate passed"));
+  preflightStep = 0;
   await p.locator("#spend-consent").check();
   await p.locator("#broadcast").click();
   await p.waitForFunction(() =>
@@ -333,6 +362,18 @@ try {
     (await p.locator("#spend-result").textContent()).includes("not a receipt"),
     "hash/pending result never claims inclusion",
   );
+  receiptMode = "noop";
+  await p.locator("#check-receipt").click();
+  await p.waitForFunction(() => document.querySelector("#spend-result").textContent.includes("expected payment was not verified"));
+  check(!(await p.locator("#ghost-evidence").textContent()).includes("This session"),
+    "successful no-op frames do not claim a completed session payment");
+  receiptMode = "paid";
+  await p.locator("#check-receipt").click();
+  await p.waitForFunction(() => document.querySelector("#spend-result").textContent.includes("Payment verified"));
+  check((await p.locator("#receipt-data").textContent()).includes('"paymentVerified": true'),
+    "exact native transfer and account code establish payment evidence");
+  check((await p.locator("#receipt-data").textContent()).includes("destinationDeltaWei"),
+    "receipt panel exposes block-boundary balances and measured fees");
   await p.locator("nav [data-tab=identity]").click();
   await p.locator("#clear-session").click();
   await p.waitForFunction(

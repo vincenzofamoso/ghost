@@ -13,17 +13,18 @@ import {
   rpcClient,
   assertDevnet,
   outputState,
-  simulate,
+  preflight,
   sendFunding,
   broadcast,
+  inspectSpend,
   RPC,
   EXPLORER,
   ANNOUNCER,
   CHAIN_HEX,
 } from "./network.mjs";
-import { assessReceipt, DEVNET_ID } from "./frames.mjs";
+import { DEVNET_ID } from "./frames.mjs";
 import { EXPERIMENTAL_SCHEME } from "./stealth.mjs";
-import { FACTORY, FACTORY_CODE_HASH } from "./account.mjs";
+import { FACTORY, FACTORY_CODE_HASH, ACCOUNT_VERSION } from "./account.mjs";
 const $ = (q) => document.querySelector(q),
   rpc = rpcClient(),
   worker = new Worker(new URL("./crypto-worker.mjs", import.meta.url), {
@@ -77,6 +78,7 @@ function ui() {
   $("#broadcast").disabled =
     busy ||
     !plan ||
+    plan.preflight?.state !== "preflight" ||
     !$("#spend-consent").checked ||
     ["pending", "unknown"].includes(attempt?.state);
   $("#mode").disabled = Boolean(identity) || busy;
@@ -162,7 +164,7 @@ async function invalidate() {
   plan = null;
   $("#spend-consent").checked = false;
   $("#simulation-status").textContent =
-    "No network simulation for the current inputs.";
+    "No network preflight for the current inputs.";
   ui();
   await cryptoCall("invalidate");
 }
@@ -647,6 +649,7 @@ $("#scan-chain").addEventListener("click", () =>
         const o = await cryptoCall("scan", {
           envelope: {
             schema: "ghost/announcement/v1",
+            accountVersion: ACCOUNT_VERSION,
             chainId: DEVNET_ID,
             schemeId: String(args.schemeId),
             stealthAddress: args.stealthAddress,
@@ -748,7 +751,7 @@ $("#prepare").addEventListener("click", () =>
       "Maximum total fee: " +
       formatEther(maxFee) +
       " test ETH. These are requested budgets, not measured gas or a mainnet quote.";
-    $("#simulation-status").textContent = "No network simulation has run.";
+    $("#simulation-status").textContent = "No network preflight has run.";
     say(
       "Signed research plan prepared. No transaction has been submitted. Review the privacy warning and frame budgets.",
     );
@@ -759,18 +762,20 @@ $("#simulate").addEventListener("click", () =>
   run(async () => {
     if (!plan) throw Error("Prepare a plan first.");
     const review = plan;
+    review.preflight = null;
     try {
-      const result = await simulate(rpc, review.tx);
+      const result = await preflight(rpc, review.tx);
       if (plan !== review) return;
-      $("#simulation-status").textContent = "RPC simulation: " + result.text;
+      review.preflight = result;
+      $("#simulation-status").textContent = "RPC preflight: " + result.text;
     } catch (e) {
       if (plan !== review) return;
       $("#simulation-status").textContent =
-        "Simulation unavailable or rejected: " +
+        "Preflight unavailable or rejected: " +
         e.message +
         ". No spendability result is claimed.";
       say(
-        "RPC simulation did not establish a successful spend. You can inspect the research plan before deciding whether to attempt devnet submission.",
+        "RPC preflight did not pass. Submission stays blocked; no transaction was sent.",
       );
     }
   }),
@@ -788,6 +793,7 @@ $("#broadcast").addEventListener("click", () =>
   run(async () => {
     if (
       !plan ||
+      plan.preflight?.state !== "preflight" ||
       !$("#spend-consent").checked ||
       ["pending", "unknown"].includes(attempt?.state)
     )
@@ -814,6 +820,7 @@ $("#broadcast").addEventListener("click", () =>
         BigInt("0x" + review.tx.frames.at(-1).data.slice(42)) + review.tx.maxFee
     )
       throw Error("Output nonce or balance changed. Prepare again.");
+    await preflight(rpc, review.tx);
     const signed = await cryptoCall("signed", { hash: review.hash });
     plan = null;
     attempt = {
@@ -822,6 +829,9 @@ $("#broadcast").addEventListener("click", () =>
       sender: review.tx.sender,
       nonce: review.tx.nonce,
       frameCount: review.tx.frames.length,
+      destination: getAddress("0x" + review.tx.frames.at(-1).data.slice(2, 42)),
+      amount: BigInt("0x" + review.tx.frames.at(-1).data.slice(42)),
+      runtime: o.runtime,
     };
     $("#spend-hash").textContent = attempt.hash;
     $("#spend-explorer").href = EXPLORER + "/tx/" + attempt.hash;
@@ -856,9 +866,7 @@ $("#broadcast").addEventListener("click", () =>
 $("#check-receipt").addEventListener("click", () =>
   run(async () => {
     if (!attempt) return;
-    await assertDevnet(rpc);
-    const receipt = await rpc("eth_getTransactionReceipt", [attempt.hash]),
-      result = assessReceipt(receipt, attempt.hash, attempt.frameCount);
+    const { receipt, result } = await inspectSpend(rpc, attempt);
     if (result.state === "included" || result.state === "failed")
       attempt.state = result.state;
     $("#spend-result").textContent = result.text;
@@ -869,9 +877,9 @@ $("#check-receipt").addEventListener("click", () =>
           blockNumber: receipt.blockNumber,
         })
       : "";
-    if (result.state === "included")
+    if (result.paymentVerified)
       $("#ghost-evidence").textContent =
-        "This session: all spend frames included; not finalized";
+        "This session: payment and account code verified; not finalized";
     say(result.text);
   }),
 );

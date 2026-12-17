@@ -66,6 +66,8 @@ test("fresh counterfactual addresses are discoverable only with the correct iden
     assert.equal((owner.meta.length - 2) / 2, 1303);
     assert.equal(scanOutput(owner, a.envelope).address, a.address);
     assert.equal(scanOutput(other, a.envelope), null);
+    assert.equal(scanOutput(owner, { ...a.envelope, accountVersion: undefined }), null);
+    assert.equal(scanOutput(owner, { ...a.envelope, accountVersion: "ghost-pqsab-experimental-v1" }), null);
     assert.equal(
       scanOutput(owner, { ...a.envelope, stealthAddress: dest }),
       null,

@@ -1,0 +1,88 @@
+{
+  "schema": "ghost/devnet-roundtrip/v1",
+  "verifiedAt": "2026-12-17T14:17:30.873Z",
+  "chainId": 705632405,
+  "accountVersion": "ghost-pqsab-experimental-v3",
+  "mode": "PQ-only",
+  "sender": "0x7fF78F7Cd9685de05be1D72877DC3ecdEe5EE347",
+  "destination": "0xBF2710F0e2C0940F55853765Bb0AD244c6c79811",
+  "funding": {
+    "hash": "0xae7ee3bcf9115d7c59767d0786f287b28d88a21b4f9dd8146fdbbcc9f651ddfa",
+    "blockNumber": 22418,
+    "amountWei": "3000000000000000"
+  },
+  "spend": {
+    "hash": "0x79be1d4a6e87b2e555dfea2cbd9a796166afeb716d761ac9ace4704da25ae77c",
+    "blockNumber": 22422,
+    "blockHash": "0xd939fafdf1ce24392c3291e9c4b36b830b92580341c55ec165f8e467648181d1",
+    "amountWei": "100000000000000",
+    "maxFeeWei": "2000000000000000",
+    "gasUsed": 903666,
+    "effectiveGasPriceWei": "1000000007",
+    "feeWei": "903666006325662",
+    "frames": [
+      {
+        "mode": "PROOF",
+        "status": "0x1",
+        "gasUsed": 21300,
+        "executionGasUsed": 21300,
+        "stateGasUsed": 0
+      },
+      {
+        "mode": "DEFAULT",
+        "status": "0x1",
+        "gasUsed": 500383,
+        "executionGasUsed": 15373,
+        "stateGasUsed": 485010
+      },
+      {
+        "mode": "VERIFY",
+        "status": "0x1",
+        "gasUsed": 594,
+        "executionGasUsed": 594,
+        "stateGasUsed": 0
+      },
+      {
+        "mode": "SENDER",
+        "status": "0x1",
+        "gasUsed": 12373,
+        "executionGasUsed": 12373,
+        "stateGasUsed": 0
+      }
+    ]
+  },
+  "account": {
+    "runtimeBytes": 317,
+    "runtimeCodeHash": "0x38ab1057fd5e489a3628cbfeacc0711560f861e510569ae014efc3e9fd3fadda",
+    "initCodeHash": "0xa4ff9e1c6aff95480ced0ce780acc0cbded691fade54473099143016bd73c0a1",
+    "nonceAfter": 2
+  },
+  "balances": {
+    "senderBeforeWei": "3000000000000000",
+    "senderAfterWei": "1996333993674338",
+    "destinationBeforeWei": "990386199995703400",
+    "destinationAfterWei": "990486199995703400",
+    "destinationDeltaWei": "100000000000000",
+    "senderDeltaWei": "1003666006325662"
+  },
+  "checks": {
+    "frameStatuses": true,
+    "nativeTransferLog": true,
+    "runtimeMatchesDeployment": true,
+    "destinationBalanceDelta": true,
+    "senderBalanceAndFee": true
+  },
+  "priorExperiments": [
+    {
+      "accountVersion": "ghost-pqsab-experimental-v1",
+      "hash": "0xeff5470e4d7873f18040b7e28bec56582173aabeae524a1934f0f8a53db8b394",
+      "outcome": "Account deployed and frames included, but SENDER returned without transferring. Not a completed payment."
+    },
+    {
+      "accountVersion": "ghost-pqsab-experimental-v2",
+      "hash": "0xe255b0d35b1cf8263ffccf23f308c71648473396394ed8fb973490e5fbf58de2",
+      "outcome": "RPC rejected public-mempool state-gas budget. No inclusion claimed."
+    }
+  ],
+  "scope": "One self-funded PQ-only first spend with a pre-existing destination on Hegota devnet-0. Original GHOST bytecode, not the unpublished upstream reference layout. Not an audit, privacy guarantee, finality claim, AND-mode inclusion test, sponsored flow or mainnet benchmark."
+}

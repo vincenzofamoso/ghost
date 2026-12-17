@@ -7,7 +7,7 @@ import { initCode, RUNTIME_PREFIX, LEAN } from "../src/account.mjs";
 function execute({
   runtime,
   data = "0x",
-  caller = 170n,
+  caller,
   sender = 0x1234n,
   address = 0x1234n,
   mode = 1,
@@ -18,6 +18,7 @@ function execute({
   claimKey = "0x" + "77".repeat(32),
   resolvedTarget = address,
 }) {
+  caller ??= mode === 2 ? sender : 170n;
   const code = hexToBytes(runtime),
     calldata = hexToBytes(data),
     mem = new Uint8Array(2048),
@@ -111,6 +112,9 @@ function execute({
         if (condition) pc = to;
         break;
       }
+      case 0x5f:
+        push(0);
+        break;
       case 0x5a:
         push(100000);
         break;
@@ -200,6 +204,7 @@ test("experimental account requires bound PQ claim and exact verifier/key before
   );
   assert.throws(() => run({ runtime, data, claimKey, type: 2 }), /revert/);
   assert.deepEqual(run({ runtime, data, caller: 44n }), { effect: "none" });
+  assert.throws(() => run({ runtime, data, caller: 0x1234n }), /revert/);
 });
 test("AND policy requires the one-time secp claim as well as the PQ claim", () => {
   const runtime = concatHex([
@@ -228,6 +233,7 @@ test("native transfer executes only in sender context and binds the exact packed
     to: 0x5555n,
     value: 123n,
   });
+  assert.throws(() => run({ runtime, data: transfer, mode: 2, caller: 170n }), /revert/);
   assert.deepEqual(run({ runtime, data: transfer, mode: 0 }), {
     effect: "none",
   });
@@ -236,7 +242,7 @@ test("native transfer executes only in sender context and binds the exact packed
     /revert/,
   );
   assert.throws(
-    () => run({ runtime, data: transfer, mode: 2, sender: 33n }),
+    () => run({ runtime, data: transfer, mode: 2, sender: 33n, caller: 0x1234n }),
     /revert/,
   );
 });

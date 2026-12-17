@@ -26,15 +26,25 @@ The development server binds `127.0.0.1:19041`; the production preview command u
 - Installed-wallet test funding, optional experimental ERC-5564 announcements, bounded discovery scans and explicit balance checks.
 - Encrypted research backups; no browser storage, telemetry or server key custody.
 - A same-origin, method-limited devnet relay with no keys, needed because the public RPC omits browser CORS headers.
-- One-shot type-6 spend attempts, explicit research consent, local hash calculation and frame-level receipt interpretation.
+- Reth preflight with a corrupt-proof control, one-shot type-6 spends, explicit research consent, local hashes, native-transfer evidence and block-boundary balance checks.
 - Scope-aware evidence, primary source links and recorded capability failures.
 
-## What has not been established
+## Measured scope and remaining limits
 
 The upstream draft has no assigned scheme ID or fixed reference account prefix. GHOST's scheme ID, key derivation label, account bytes and single-native-call format are experimental choices documented in [architecture](docs/architecture.md). Sponsored/token-only spending is not implemented.
 
-The author's published proof verifies locally and its transaction hash is reproduced exactly. Anvil tests establish funding and CREATE2 deployment/runtime behavior; it does not support the draft frame opcodes. Browser wallet/RPC outcome tests are simulated. **No GHOST public-chain deployment or successful full-layout spend is claimed.** The public RPC returned HTTP 406 for the read-only frame simulation attempts, recorded in `public/data/devnet-probe.json`.
+A browser-generated, self-funded PQ-only first spend completed on Hegotá devnet-0 in [block 22,422](https://dora.hegota-devnet-0.ethpandaops.io/tx/0x79be1d4a6e87b2e555dfea2cbd9a796166afeb716d761ac9ace4704da25ae77c). The four-frame transaction deployed the 317-byte v3 account and transferred 0.0001 test ETH to an existing destination. All frame statuses, exact committed runtime, native transfer log and balance accounting were verified. Total measured gas was 903,666; fee was 0.000903666006325662 test ETH. See [the public evidence](public/data/ghost-roundtrip.json) and [experiment notes](docs/devnet-roundtrip.md).
 
-A Reth backend now passes read-only `eth_call`/`eth_estimateGas` preflight for both full layouts using virtual sender balances, with negative controls rejecting corrupt proofs, changed nonces and unfunded senders. These results are recorded in [the frame RPC report](public/data/frame-rpc-probe.json). They establish preflight capability, not inclusion or receipt gas. The browser's existing `eth_simulateV1` action still hits the public proxy's method restriction. See [devnet funding and RPC access](docs/devnet-access.md) and reproduce with `node scripts/probe-frame-rpc.mjs`.
+Recheck the evidence without a wallet or any writes:
+
+```sh
+node scripts/verify-roundtrip.mjs
+```
+
+The first v1 experiment included all frames but did not transfer funds because its caller guard skipped the SENDER frame. That failure is retained in the evidence. The corrected v3 runtime distinguishes VERIFY's entry-point caller from SENDER's sender caller. Backups and discovery envelopes are version-checked; keep older backups, whose outputs must not be rederived with new bytecode.
+
+The author's published proof verifies locally and its transaction hash is reproduced exactly. Anvil covers funding/CREATE2/runtime behavior, not frame opcodes. Browser wallet/RPC regression responses are simulated; the separate round-trip evidence above is a real devnet transaction. AND mode passes read-only preflight, but has no GHOST on-chain inclusion measurement. Sponsored/token-only spending remains unimplemented. One PQ-only devnet experiment does not establish an audit, privacy guarantee or production readiness.
+
+The public proxy omits `eth_simulateV1`. The UI now uses Reth `eth_call`/`eth_estimateGas` and refuses a client that accepts a corrupt proof; it rechecks preflight before submitting. Estimates do not prove mempool acceptance or inclusion. See [devnet access](docs/devnet-access.md); reproduce the 16 read-only virtual-balance checks with `node scripts/probe-frame-rpc.mjs`.
 
 Read [architecture and threat boundaries](docs/architecture.md), [source/fixture provenance](docs/provenance.md), [design direction](docs/design.md) and the [Alchemy audit](docs/alchemy-audit.md). Local verification is not a security audit. User-controlled devnet spending is capped, but experiments can still lose test assets and keys.

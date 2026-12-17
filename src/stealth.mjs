@@ -133,6 +133,7 @@ export function generateOutput(metaHex) {
         ...fromSecret(meta, ss),
         envelope: {
           schema: "ghost/announcement/v1",
+          accountVersion: ACCOUNT_VERSION,
           chainId: DEVNET_ID,
           schemeId: String(EXPERIMENTAL_SCHEME),
           stealthAddress: fromSecret(meta, ss).address,
@@ -152,6 +153,7 @@ export function scanOutput(owner, envelope) {
   try {
     if (
       envelope.schema !== "ghost/announcement/v1" ||
+      envelope.accountVersion !== ACCOUNT_VERSION ||
       envelope.chainId !== DEVNET_ID ||
       BigInt(envelope.schemeId) !== EXPERIMENTAL_SCHEME ||
       !/^0x[0-9a-f]{2242}$/i.test(envelope.ephemeralPubKey) ||

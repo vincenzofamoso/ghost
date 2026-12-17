@@ -8,6 +8,8 @@ const ALLOWED = new Set([
   "eth_getTransactionCount",
   "eth_getLogs",
   "eth_getTransactionReceipt",
+  "eth_call",
+  "eth_estimateGas",
   "eth_simulateV1",
   "eth_sendRawTransaction",
 ]);
@@ -67,6 +69,30 @@ const uint = (b) => {
   if (!Buffer.isBuffer(b) || b.length > 32) throw Error("Invalid integer");
   return b.length ? BigInt("0x" + b.toString("hex")) : 0n;
 };
+function validateFrameCall(p) {
+  const tx = p[0];
+  const keys = ["type", "chainId", "nonce", "from", "frames", "maxFee", "maxPriorityFeePerGas"];
+  if (p.length !== 2 || p[1] !== "latest" || !tx ||
+      Object.keys(tx).some((k) => !keys.includes(k)) ||
+      tx.type !== "0x6" || tx.chainId !== "0x2a0f1895" ||
+      !address(tx.from) || !quantity(tx.nonce) ||
+      !quantity(tx.maxFee) || BigInt(tx.maxFee) <= 0n || BigInt(tx.maxFee) > 5000000000000000n ||
+      !quantity(tx.maxPriorityFeePerGas) || BigInt(tx.maxPriorityFeePerGas) > 100000000000n ||
+      !Array.isArray(tx.frames) || tx.frames.length < 3 || tx.frames.length > 5)
+    throw Error("Only capped, unmodified-state devnet frame preflights are accepted");
+  for (const f of tx.frames) {
+    if (!f || Object.keys(f).some((k) => !["mode", "flags", "target", "executionGas", "stateGas", "value", "data"].includes(k)) ||
+        !["0x0", "0x1", "0x2", "0x3"].includes(f.mode) ||
+        !["0x0", "0x1", "0x2", "0x3"].includes(f.flags) || !address(f.target) ||
+        !quantity(f.executionGas) || BigInt(f.executionGas) > 100000n ||
+        !quantity(f.stateGas) || BigInt(f.stateGas) > 500000n || f.value !== "0x0" ||
+        typeof f.data !== "string" || !/^0x(?:[0-9a-f]{2}){0,6500}$/i.test(f.data))
+      throw Error("Frame preflight exceeds research limits");
+    if (f.mode === "0x2" && (f.target.toLowerCase() !== tx.from.toLowerCase() ||
+        f.data.length !== 106 || BigInt("0x" + f.data.slice(42)) > 10000000000000000n))
+      throw Error("Only capped native-ETH account calls are accepted");
+  }
+}
 export function validate(request) {
   if (
     !request ||
@@ -79,11 +105,12 @@ export function validate(request) {
     throw Error("Unsupported research RPC request");
   const p = request.params,
     m = request.method;
+  if (["eth_call", "eth_estimateGas"].includes(m)) validateFrameCall(p);
   if (["eth_chainId", "eth_blockNumber"].includes(m) && p.length !== 0)
     throw Error("Unexpected parameters");
   if (
     ["eth_getBalance", "eth_getCode", "eth_getTransactionCount"].includes(m) &&
-    !(p.length === 2 && address(p[0]) && ["latest", "pending"].includes(p[1]))
+    !(p.length === 2 && address(p[0]) && (["latest", "pending"].includes(p[1]) || quantity(p[1])))
   )
     throw Error("Invalid account read");
   if (
@@ -226,12 +253,19 @@ export function server(fetcher = fetch) {
       validate(body);
       const response = await fetcher(UPSTREAM, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-ERPC-Use-Upstream": "*reth*" },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(20000),
         redirect: "error",
       });
-      if (!response.ok) {
+      const text = await response.text();
+      if (text.length > 1500000) throw Error("Upstream response too large");
+      let data;
+      try { data = JSON.parse(text); } catch {}
+      const structured = data?.jsonrpc === "2.0" && data.id === body.id;
+      // eRPC returns HTTP 500 for ordinary JSON-RPC validation rejections.
+      // Preserve those errors so preflight controls can recognize rejection.
+      if (!response.ok && !(structured && Number.isInteger(data.error?.code) && typeof data.error?.message === "string")) {
         res.writeHead(response.status === 406 ? 406 : 502);
         res.end(
           JSON.stringify({
@@ -248,12 +282,8 @@ export function server(fetcher = fetch) {
         );
         return;
       }
-      const text = await response.text();
-      if (text.length > 1500000) throw Error("Upstream response too large");
-      const data = JSON.parse(text);
       if (
-        data.jsonrpc !== "2.0" ||
-        data.id !== body.id ||
+        !structured ||
         (!Object.hasOwn(data, "result") && !data.error)
       )
         throw Error("Invalid upstream response");
