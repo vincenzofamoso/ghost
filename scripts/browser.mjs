@@ -135,7 +135,7 @@ try {
     } else throw Error("Unexpected RPC " + q.method);
     await route.fulfill({ json: { jsonrpc: "2.0", id: q.id, result } });
   });
-  await p.goto(base);
+  await p.goto(new URL("lab.html", base).href);
   check((await p.title()).includes("GHOST"), "project has its own brand");
   check(
     (await p.evaluate(() => __calls.length)) === 0 && networkCalls.length === 0,

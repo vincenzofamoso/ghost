@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="GHOST: a devnet research lab for hybrid post-quantum stealth addresses and experimental frame-transaction spending."
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Research lab · GHOST</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#workspace">Skip to research workspace</a>
+    <aside class="rail">
+      <a class="brand" href="./" aria-label="GHOST home"
+        ><img src="./mark.svg" alt="" width="44" height="44" /><span
+          >GHOST<span class="brand-sub">STEALTH ADDRESS FRAMEWORK</span></span
+        ></a
+      >
+      <div class="rail-label">RESEARCH WORKSPACE</div>
+      <p class="site-return"><a href="./" target="_blank" rel="noopener noreferrer">Overview</a> · <a href="./docs.html" target="_blank" rel="noopener noreferrer">Technical guide</a></p>
+      <nav aria-label="Workspace">
+        <button data-tab="identity" aria-current="page">
+          <span class="nav-icon">◎</span>Identity</button
+        ><button data-tab="receive">
+          <span class="nav-icon">◈</span>Receive</button
+        ><button data-tab="spend">
+          <span class="nav-icon">⌘</span>Spend lab</button
+        ><button data-tab="evidence">
+          <span class="nav-icon">▤</span>Evidence &amp; limits
+        </button>
+      </nav>
+      <div class="rail-bottom">
+        <div class="network-tag">HEGOTÁ DEVNET-0</div>
+        <p>Test assets. Draft protocols.<br />No mainnet connection.</p>
+        <a
+          href="https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Read the proposal ↗</a
+        ><span class="version">GHOST / RESEARCH BUILD 0.1</span>
+      </div>
+    </aside>
+    <div class="shell">
+      <header class="topbar">
+        <div>
+          <span class="research-pill">EXPERIMENTAL</span
+          ><span class="top-label">Privacy research, with the receipts.</span>
+        </div>
+        <button id="connect" class="button secondary">
+          Connect test wallet
+        </button>
+      </header>
+      <main id="workspace" tabindex="-1">
+        <div class="intro">
+          <div>
+            <p class="eyebrow">A LAB FOR WHAT COMES NEXT</p>
+            <h1>Quiet arrival.<br /><span>Explicit proof.</span></h1>
+            <p class="lead">
+              Generate a fresh stealth address. Discover a test payment. Explore
+              a post-quantum first spend.
+            </p>
+          </div>
+          <div
+            class="schematic"
+            aria-label="Public meta-address combines with fresh hybrid randomness to produce a counterfactual account; only its recipient can sign the post-quantum claim."
+          >
+            <div class="schematic-label">THE ADDRESS IS THE COMMITMENT</div>
+            <div class="diagram">
+              <span class="diagram-meta">PUBLIC<br />META-ADDRESS</span
+              ><span class="link-line"></span
+              ><span class="ghost-core"
+                ><img src="./mark.svg" alt="" width="58" height="58" /></span
+              ><span class="link-line dashed"></span
+              ><span class="diagram-output">ONE-TIME<br />ACCOUNT</span>
+            </div>
+            <div class="diagram-footer">
+              <span>ML-KEM-768 + secp256k1</span><span>CREATE2 / PQ CLAIM</span>
+            </div>
+          </div>
+        </div>
+        <div class="risk-banner">
+          <span class="risk-symbol">!</span>
+          <p>
+            <strong>Research demo. Not a production privacy wallet.</strong>
+            Spending reveals the claim key, linking that output to the
+            recipient’s meta-address. Use disposable identities and test funds
+            only.
+          </p>
+        </div>
+        <div class="workspace-grid">
+          <div class="main-column">
+            <section class="panel tab-panel" id="tab-identity">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">START WITH A RECIPIENT</p>
+                  <h2>Your research identity</h2>
+                </div>
+                <span id="identity-badge" class="status-chip">NOT CREATED</span>
+              </div>
+              <p class="description">
+                Your public meta-address combines hybrid discovery keys and a
+                leanSPHINCS claim. Secret keys stay in this browser’s memory.
+              </p>
+              <div class="field">
+                <label for="mode">Spending policy</label
+                ><select id="mode">
+                  <option value="1">PQ only · leanSPHINCS claim</option>
+                  <option value="2">
+                    AND hybrid · leanSPHINCS + one-time secp256k1
+                  </option></select
+                ><small
+                  >AND mode needs both keys. Losing either makes the output
+                  unspendable.</small
+                >
+              </div>
+              <button id="create" class="button primary">
+                Create disposable identity
+              </button>
+              <div id="identity-details" hidden>
+                <div class="key-stats">
+                  <div>
+                    <b>1,303<span>B</span></b
+                    ><span>Draft meta-address</span>
+                  </div>
+                  <div>
+                    <b>36<span>B</span></b
+                    ><span>leanSPHINCS public key</span>
+                  </div>
+                  <div>
+                    <b>5,646<span>B</span></b
+                    ><span>Signature profile</span>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="meta">Public meta-address</label
+                  ><textarea
+                    id="meta"
+                    readonly
+                    rows="3"
+                    spellcheck="false"
+                  ></textarea
+                  ><small
+                    >Public, but identifies this recipient. The draft scheme ID
+                    is not assigned.</small
+                  >
+                </div>
+                <div class="button-row">
+                  <button id="copy-meta" class="button secondary">
+                    Copy public meta-address</button
+                  ><button id="open-receive" class="button primary">
+                    Generate a receiving address
+                  </button>
+                </div>
+                <div class="backup-block">
+                  <h3>Save before funding</h3>
+                  <p>
+                    Reloading or closing the page loses this session. Export an
+                    encrypted research backup, then store the file and
+                    passphrase separately. No recovery service exists.
+                  </p>
+                  <div class="field">
+                    <label for="backup-password">Backup passphrase</label
+                    ><input
+                      id="backup-password"
+                      type="password"
+                      minlength="12"
+                      maxlength="256"
+                      autocomplete="new-password"
+                      placeholder="At least 12 characters"
+                    />
+                  </div>
+                  <button id="backup" class="button secondary">
+                    Export encrypted backup</button
+                  ><span id="backup-status" class="inline-note"
+                    >Not exported this session</span
+                  >
+                  <p class="fine">
+                    The experimental app limits each loaded identity to 100
+                    signing requests. Restoring older backups can roll back this
+                    local counter; use disposable keys.
+                  </p>
+                </div>
+              </div>
+              <details class="restore-block">
+                <summary>Restore an encrypted research backup</summary>
+                <div class="field">
+                  <label for="restore-file">GHOST backup file</label
+                  ><input
+                    type="file"
+                    id="restore-file"
+                    accept=".json,.ghost,application/json"
+                  />
+                </div>
+                <div class="field">
+                  <label for="restore-password">Backup passphrase</label
+                  ><input
+                    id="restore-password"
+                    type="password"
+                    autocomplete="current-password"
+                    maxlength="256"
+                  />
+                </div>
+                <button id="restore" class="button secondary">
+                  Unlock in this browser
+                </button>
+              </details>
+            </section>
+            <section class="panel tab-panel" id="tab-receive" hidden>
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">FRESH RANDOMNESS, FRESH OUTPUT</p>
+                  <h2>Receive test funds</h2>
+                </div>
+                <span class="status-chip">ETH ONLY</span>
+              </div>
+              <p class="description">
+                Derive an undeployed account from a recipient’s public
+                meta-address. Paying does not deploy it. The recipient’s first
+                spend proposes deployment inside the frame transaction.
+              </p>
+              <div class="field">
+                <label for="recipient-meta">Recipient public meta-address</label
+                ><textarea
+                  id="recipient-meta"
+                  rows="3"
+                  placeholder="Create an identity, or paste a 1,303-byte public meta-address"
+                  spellcheck="false"
+                ></textarea
+                ><small
+                  >GHOST experimental account layout; not the draft’s
+                  still-unpublished reference bytecode.</small
+                >
+              </div>
+              <button id="generate" class="button primary">
+                Generate fresh stealth address
+              </button>
+              <div id="receive-details" hidden>
+                <div class="address-display">
+                  <span>COUNTERFACTUAL RECEIVING ACCOUNT</span
+                  ><code id="output-address"></code>
+                  <div class="button-row">
+                    <button id="copy-address" class="text-button">
+                      Copy address</button
+                    ><a
+                      id="output-explorer"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >Open explorer ↗</a
+                    ><button id="export-envelope" class="text-button">
+                      Export discovery envelope
+                    </button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="fund-amount">Amount in test ETH</label
+                  ><input
+                    id="fund-amount"
+                    inputmode="decimal"
+                    value="0.005"
+                    autocomplete="off"
+                  /><small
+                    >Cap: 0.01 test ETH per transfer. Leave enough for the
+                    first-spend fee budget.</small
+                  >
+                </div>
+                <button id="fund" class="button primary">
+                  Review test funding</button
+                ><button id="refresh-output" class="button secondary">
+                  Check balance &amp; code
+                </button>
+                <p id="balance-status" class="result-line">
+                  Balance not queried. No background polling.
+                </p>
+                <div class="button-row">
+                  <button id="announce" class="button secondary">
+                    Publish experimental announcement</button
+                  ><a
+                    href="https://faucet.hegota-devnet-0.ethpandaops.io"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >Get devnet ETH ↗</a
+                  >
+                </div>
+                <p class="fine">
+                  Funding and announcement are separate transactions. Confirm
+                  funding before announcing. The scheme ID is a GHOST
+                  experiment, not an assigned ERC. Export the discovery envelope
+                  or publish the announcement so the recipient can find it.
+                </p>
+                <p id="fund-status" class="result-line"></p>
+                <button id="check-funding" class="text-button" hidden>
+                  Check funding receipt
+                </button>
+              </div>
+              <details class="restore-block">
+                <summary>Discover a received output</summary>
+                <div class="field">
+                  <label for="envelope-input"
+                    >Public discovery envelope (JSON)</label
+                  ><textarea
+                    id="envelope-input"
+                    rows="4"
+                    placeholder="Paste a GHOST announcement envelope"
+                    spellcheck="false"
+                  ></textarea>
+                </div>
+                <button id="scan-envelope" class="button secondary">
+                  Scan with this identity
+                </button>
+                <div class="field">
+                  <label for="scan-from"
+                    >First block to scan (maximum 500 blocks)</label
+                  ><input
+                    id="scan-from"
+                    inputmode="numeric"
+                    placeholder="Leave empty for latest 500 blocks"
+                  />
+                </div>
+                <button id="scan-chain" class="button secondary">
+                  Scan devnet announcements
+                </button>
+                <p class="fine">
+                  One bounded scan per click. A zero-result window does not mean
+                  there are no older payments. RPC operators see requests; GHOST
+                  is not a light client.
+                </p>
+              </details>
+            </section>
+            <section class="panel tab-panel" id="tab-spend" hidden>
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">PROOF · DEPLOY · VERIFY · SEND</p>
+                  <h2>First-spend lab</h2>
+                </div>
+                <span class="status-chip">EXPERIMENTAL</span>
+              </div>
+              <p class="description">
+                The recipient signs a type-6 frame transaction locally. The full
+                GHOST deployment prefix has its own budgets and results.
+                Published migrated-EOA gas numbers are not a quote for this
+                account.
+              </p>
+              <div class="field">
+                <label for="spend-output">Owned output</label
+                ><select id="spend-output">
+                  <option value="">
+                    Generate or discover an owned output first
+                  </option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="destination">Destination address</label
+                ><input
+                  id="destination"
+                  placeholder="0x…"
+                  autocomplete="off"
+                  spellcheck="false"
+                /><small
+                  >Use a fresh devnet destination. Reusing destinations or
+                  combining outputs creates more links.</small
+                >
+              </div>
+              <div class="field-pair">
+                <div class="field">
+                  <label for="spend-amount">Send (test ETH)</label
+                  ><input
+                    id="spend-amount"
+                    value="0.0001"
+                    inputmode="decimal"
+                  />
+                </div>
+                <div class="field">
+                  <label for="fee-budget">Maximum total fee (test ETH)</label
+                  ><input id="fee-budget" value="0.002" inputmode="decimal" />
+                </div>
+              </div>
+              <div class="callout">
+                <strong>Spending creates a visible link.</strong>
+                <p>
+                  Proof and VERIFY data reveal the claim key. It can be matched
+                  to this recipient’s public meta-address and other spent
+                  outputs. This account has no key rotation or recovery.
+                </p>
+              </div>
+              <button id="prepare" class="button primary">
+                Check output &amp; sign research plan
+              </button>
+              <div id="plan-details" hidden>
+                <p class="result-line" id="local-proof"></p>
+                <ol id="frame-list" class="frame-list"></ol>
+                <p class="fine" id="plan-fee"></p>
+                <div class="button-row">
+                  <button id="simulate" class="button secondary">
+                    Run Reth preflight</button
+                  ><button id="download-plan" class="text-button">
+                    Export plan report
+                  </button>
+                </div>
+                <p id="simulation-status" class="result-line">
+                  No network preflight has run.
+                </p>
+                <label class="consent"
+                  ><input type="checkbox" id="spend-consent" /><span
+                    >I understand this is an unreviewed experiment using test
+                    assets. Spending reveals the recipient commitment and may
+                    fail or strand funds.</span
+                  ></label
+                ><button id="broadcast" class="button primary" disabled>
+                  Attempt devnet spend
+                </button>
+                <p class="fine">
+                  One submission per explicit attempt. A returned hash is not
+                  inclusion. If submission is uncertain, reconcile the receipt
+                  and nonce before preparing another transaction.
+                </p>
+              </div>
+              <div id="receipt-panel" hidden>
+                <h3>Spend attempt</h3>
+                <code id="spend-hash"></code>
+                <p id="spend-result" class="result-line"></p>
+                <button id="check-receipt" class="button secondary">
+                  Read frame receipts</button
+                ><a
+                  id="spend-explorer"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >View explorer ↗</a
+                >
+                <pre id="receipt-data"></pre>
+              </div>
+              <div class="scope-line">
+                Sponsored/token-only spending is not implemented. The app never
+                falls back to ECDSA spending.
+              </div>
+            </section>
+            <section class="panel tab-panel" id="tab-evidence" hidden>
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">MEASURE WHAT EXISTS</p>
+                  <h2>Evidence &amp; limits</h2>
+                </div>
+              </div>
+              <p class="description">
+                The proposal is a draft. GHOST is an independent research
+                implementation, with its own experimental bytecode, native-ETH
+                execution format and key derivation label.
+              </p>
+              <div class="evidence-row">
+                <span>Hybrid discovery</span
+                ><b>ERC-8441 · scheme 3 building blocks</b>
+              </div>
+              <div class="evidence-row">
+                <span>Account bootstrap</span
+                ><b>Draft · reference prefix &amp; scheme ID TBD</b>
+              </div>
+              <div class="evidence-row">
+                <span>GHOST flow</span
+                ><b id="ghost-evidence"
+                  >PQ-only first spend measured on Hegotá devnet-0</b
+                >
+              </div>
+              <div class="evidence-row">
+                <span>Sponsored layout</span><b>Not implemented or measured</b>
+              </div>
+              <h3>Author’s devnet measurements</h3>
+              <p class="fine">
+                15 December 2026. Migrated EOA; no deploy frame or paymaster.
+                These are upstream results, not GHOST measurements.
+              </p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Measured item</th>
+                    <th>Gas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>leanSPHINCS protocol proof frame</td>
+                    <td>21,300</td>
+                  </tr>
+                  <tr>
+                    <td>Proof + verify + transfer</td>
+                    <td>385,184</td>
+                  </tr>
+                  <tr>
+                    <td>Same flow, fresh destination</td>
+                    <td>568,976</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="fine">
+                The 385,184 total is dominated by the calldata floor on the
+                5,746-byte proof input. It is not the verification cost. GHOST
+                does not reuse that value as its own fee estimate.
+              </p>
+              <div class="sources">
+                <a
+                  href="https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Proposal &amp; measured receipts ↗</a
+                ><a
+                  href="https://eips.ethereum.org/EIPS/eip-8141"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >EIP-8141 frame transactions ↗</a
+                ><a
+                  href="https://ercs.ethereum.org/ERCS/erc-8441"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >ERC-8441 hybrid discovery ↗</a
+                ><a
+                  href="https://github.com/siriusthemaster/erc8441-hegota-lifecycle"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Author’s public test corpus ↗</a
+                ><a
+                  href="https://jsr.io/@hypertree/core@0.2.0"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Pinned leanSPHINCS WASM package ↗</a
+                >
+              </div>
+              <h3>GHOST capability check</h3>
+              <p class="fine">
+                17 December 2026: GHOST’s v3 PQ-only account was deployed and
+                spent in one four-frame transaction in block 22,422. The existing
+                destination received 0.0001 test ETH. All frames, committed code,
+                native transfer log and balance accounting were verified.
+                Total gas: 903,666. This single experiment is not an audit,
+                mainnet estimate, AND-mode inclusion test or sponsored flow.
+              </p>
+              <a
+                href="./data/ghost-roundtrip.json"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Read the measured GHOST round trip</a
+              >
+              <p class="fine">
+                Reth call/estimate preflight includes a corrupt-proof control.
+                Preflight and gas estimates do not prove inclusion. An earlier
+                account version included a no-op SENDER frame; payment checks
+                now require the exact native transfer, not frame status alone.
+                Older experimental backups are version-checked and must be kept.
+              </p>
+              <h3>Research boundaries</h3>
+              <ul class="limits">
+                <li>
+                  Unspent privacy is an assumption of the draft, not a guarantee
+                  from this app. RPC access, browser compromise and sender
+                  knowledge remain relevant.
+                </li>
+                <li>
+                  No audit, production wallet, private messaging, anonymity
+                  guarantee, recovery service or mainnet support.
+                </li>
+                <li>
+                  leanSPHINCS is under review. GHOST pins the devnet-compatible
+                  36-byte public-key / 5,646-byte signature profile.
+                </li>
+                <li>
+                  Check frame receipts. A top-level status field can differ
+                  across clients, and inclusion can reorganize.
+                </li>
+                <li>
+                  Keys remain in memory; exported backups are encrypted. Browser
+                  memory cannot offer hardware-wallet isolation or guaranteed
+                  zeroization.
+                </li>
+              </ul>
+            </section>
+          </div>
+          <aside class="context-column">
+            <section class="context-card">
+              <p class="eyebrow">SESSION</p>
+              <div class="context-status" id="session-state">
+                No identity loaded
+              </div>
+              <p id="session-fingerprint">
+                Create a disposable recipient to begin.
+              </p>
+              <dl>
+                <div>
+                  <dt>Network</dt>
+                  <dd>Hegotá devnet-0</dd>
+                </div>
+                <div>
+                  <dt>Chain ID</dt>
+                  <dd>705632405</dd>
+                </div>
+                <div>
+                  <dt>Asset</dt>
+                  <dd>Test ETH</dd>
+                </div>
+                <div>
+                  <dt>Signer</dt>
+                  <dd>Browser memory</dd>
+                </div>
+              </dl>
+              <button id="probe" class="text-button">
+                Check devnet connection
+              </button>
+              <p id="network-status" class="fine">Not queried</p>
+            </section>
+            <section class="context-card output-card">
+              <div class="panel-head">
+                <p class="eyebrow">THIS SESSION’S OUTPUTS</p>
+                <span id="output-count">0</span>
+              </div>
+              <div id="output-list">
+                <p class="empty">
+                  Fresh addresses appear here. No sample balances or activity.
+                </p>
+              </div>
+            </section>
+            <section class="context-card subtle">
+              <h3>What stays hidden?</h3>
+              <p>
+                Arrival uses hybrid discovery. The proposed first spend reveals
+                the committed claim key. GHOST keeps that boundary visible.
+              </p>
+              <button class="text-button" data-tab="evidence">
+                Read the privacy limits
+              </button>
+            </section>
+            <button id="clear-session" class="text-button danger">
+              Clear keys from this session
+            </button>
+          </aside>
+        </div>
+        <div id="status" role="status" aria-live="polite">
+          Ready. Create a research identity or restore an encrypted backup.
+        </div>
+        <footer>
+          GHOST · Independent devnet research
+          <span>No token. No custody. No production claims.</span>
+        </footer>
+      </main>
+    </div>
+    <dialog id="fund-dialog">
+      <form method="dialog">
+        <button class="dialog-close" aria-label="Close">×</button>
+      </form>
+      <p class="eyebrow">TEST FUNDING REVIEW</p>
+      <h2>Fund this output</h2>
+      <p>
+        Your installed wallet will request a test-ETH transfer. Nothing is
+        deployed in this step.
+      </p>
+      <dl id="fund-review"></dl>
+      <p class="fine">
+        Only use disposable devnet funds. First-spend support is experimental;
+        funds may remain unspendable. Save your research backup and discovery
+        envelope first.
+      </p>
+      <label class="consent"
+        ><input type="checkbox" id="fund-consent" /><span
+          >I saved the recipient keys or am deliberately funding another
+          research recipient. I accept that the output may be unspendable.</span
+        ></label
+      ><button id="confirm-fund" class="button primary" disabled>
+        Open test wallet approval
+      </button>
+    </dialog>
+  </body>
+</html>
