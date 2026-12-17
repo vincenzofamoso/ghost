@@ -306,8 +306,8 @@ $("#backup").addEventListener("click", () =>
 $("#restore").addEventListener("click", () =>
   run(async () => {
     const file = $("#restore-file").files[0];
-    if (!file || file.size > 150000)
-      throw Error("Choose a GHOST encrypted backup smaller than 150 KB.");
+    if (!file || file.size > 1000000)
+      throw Error("Choose a GHOST encrypted backup smaller than 1 MB.");
     if (
       identity &&
       !confirm(
