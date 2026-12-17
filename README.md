@@ -2,7 +2,7 @@
 
 A browser-first research application for hybrid post-quantum stealth-address generation, receiving test ETH and attempting an experimental PQ first spend on Hegotá devnet-0. **Not a production privacy wallet. Spending reveals the claim key and links the output to the recipient's public meta-address.**
 
-Fresh private repository: `vincenzofamoso/ghost`. No shared signer, production wallet keys, mainnet operation or autonomous agent service.
+Public repository: `vincenzofamoso/ghost`. No shared signer, production wallet keys, mainnet operation or autonomous agent service.
 
 ## Run
 
