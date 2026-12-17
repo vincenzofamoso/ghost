@@ -17,6 +17,16 @@ function ghostField(stage) {
   let h = 0;
   let visible = true;
   let frame = 0;
+  const pointer = { x: 0, y: 0, on: false };
+  if (!still) {
+    stage.addEventListener("pointermove", (e) => {
+      const box = stage.getBoundingClientRect();
+      pointer.x = e.clientX - box.left;
+      pointer.y = e.clientY - box.top;
+      pointer.on = true;
+    });
+    stage.addEventListener("pointerleave", () => (pointer.on = false));
+  }
   function layout() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     w = stage.clientWidth;
@@ -40,10 +50,14 @@ function ghostField(stage) {
         const inside = probe.isPointInPath(body, gx, gy);
         const eye =
           inside &&
-          ((Math.abs(gx - 18) < 2.2 || Math.abs(gx - 30) < 2.2) &&
-            gy > 20.5 &&
+          ((Math.abs(gx - 17.5) < 2.4 || Math.abs(gx - 30.5) < 2.4) &&
+            gy > 19 &&
             gy < 28.5);
-        if (eye) continue;
+        if (eye) {
+          // eyelid dots: only drawn while the ghost blinks
+          dots.push({ x, y, r: step * 0.38, kind: 2, p: 0, a: 0.95 });
+          continue;
+        }
         if (inside) {
           // brighter toward the head, softer toward the hem
           const shade = 1 - Math.max(0, gy - 22) / 34;
@@ -58,22 +72,45 @@ function ghostField(stage) {
     ctx.clearRect(0, 0, w, h);
     const scan = still ? -1 : ((t / 5200) % 1) * (h + 120) - 60;
     const intro = still ? 1 : Math.min(1, t / 1600);
+    const float = still ? 0 : Math.sin(t / 1300) * 4;
+    const cycle = t % 4200;
+    const blink = !still && t > 2000 && cycle < 140;
     for (const d of dots) {
       const near = scan < 0 ? 0 : Math.max(0, 1 - Math.abs(d.y - scan) / 46);
-      if (d.kind) {
+      let x = d.x;
+      let y = d.y;
+      let hot = 0;
+      if (pointer.on) {
+        const dx = d.x - pointer.x;
+        const dy = d.y + float - pointer.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        hot = Math.max(0, 1 - dist / 90);
+        if (d.kind && hot) {
+          x += (dx / dist) * hot * 14;
+          y += (dy / dist) * hot * 14;
+        }
+      }
+      if (d.kind === 2) {
+        if (!blink) continue;
+        ctx.globalAlpha = d.a;
+        ctx.fillStyle = "#ff6b3d";
+        ctx.beginPath();
+        ctx.arc(x, y + float, d.r, 0, 6.283);
+        ctx.fill();
+      } else if (d.kind) {
         const pulse = still ? 1 : 0.9 + 0.1 * Math.sin(t / 900 + d.p);
         const show = Math.min(1, Math.max(0, intro * 1.6 - (d.p / 6.28) * 0.6));
-        ctx.globalAlpha = d.a * pulse * show;
-        ctx.fillStyle = near > 0.3 ? "#ffd2bf" : "#ff6b3d";
+        ctx.globalAlpha = Math.min(1, d.a * pulse * show + hot * 0.3);
+        ctx.fillStyle = near > 0.3 || hot > 0.45 ? "#ffd2bf" : "#ff6b3d";
         ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r * (1 + near * 0.25), 0, 6.283);
+        ctx.arc(x, y + float, d.r * (1 + near * 0.25 + hot * 0.2), 0, 6.283);
         ctx.fill();
       } else {
         const flick = still ? 1 : 0.55 + 0.45 * Math.sin(t / 700 + d.p * 3);
-        ctx.globalAlpha = d.a * flick + near * 0.5;
-        ctx.fillStyle = near > 0.2 ? "#c8f17a" : "#8d9a92";
+        ctx.globalAlpha = Math.min(1, d.a * flick + near * 0.5 + hot * 0.8);
+        ctx.fillStyle = near > 0.2 || hot > 0.1 ? "#c8f17a" : "#8d9a92";
         ctx.beginPath();
-        ctx.arc(d.x, d.y, d.r, 0, 6.283);
+        ctx.arc(x, y, d.r * (1 + hot * 1.4), 0, 6.283);
         ctx.fill();
       }
     }
@@ -215,4 +252,75 @@ if (search) {
       document.querySelector(location.hash)?.scrollIntoView();
     }
   });
+}
+
+// Scroll reveals and number count-up. Content stays fully visible when the
+// visitor prefers reduced motion or the observer is unavailable.
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!calm && "IntersectionObserver" in window) {
+  const groups = [
+    ".section-head",
+    ".lifecycle-tabs",
+    ".tech-row",
+    ".evidence-copy",
+    ".receipt",
+    ".research-note",
+    ".boundary-grid > div",
+    ".privacy-callout",
+    ".faq-list details",
+    ".endcap h2",
+    ".proof-strip > div",
+    ".doc-section",
+  ];
+  const watched = new Map();
+  const seen = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el = watched.get(entry.target) || entry.target;
+        el.classList.add("in");
+        seen.unobserve(entry.target);
+        const n = el.querySelector("[data-count]");
+        if (n) countUp(n);
+      }
+    },
+    { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+  );
+  for (const selector of groups) {
+    document.querySelectorAll(selector).forEach((el, i) => {
+      // anything already on screen at load is left alone
+      if (el.getBoundingClientRect().top < innerHeight * 0.9) return;
+      el.classList.add("reveal");
+      el.style.setProperty("--d", Math.min(i % 6, 5) * 0.07 + "s");
+      // a clipped element has no visible area to observe, so the receipt
+      // is triggered by its column instead
+      const target = el.matches(".receipt") ? el.parentElement : el;
+      if (target !== el) watched.set(target, el);
+      seen.observe(target);
+    });
+  }
+  // proof strip numbers count up once
+  for (const b of document.querySelectorAll(".proof-strip b:not(.proof-label)")) {
+    const m = b.firstChild?.nodeValue?.match(/^([\d,]+)(.*)$/s);
+    if (!m || m[1].length < 1) continue;
+    b.dataset.count = m[1];
+    b.dataset.rest = m[2];
+    const host = b.parentElement;
+    if (host.classList.contains("reveal")) continue;
+    countUp(b);
+  }
+}
+function countUp(el) {
+  const target = Number(el.dataset.count.replace(/,/g, ""));
+  const node = el.firstChild;
+  if (!target || !node || node.nodeType !== 3) return;
+  const t0 = performance.now();
+  const dur = 1400;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur);
+    const v = Math.round(target * (1 - Math.pow(1 - k, 3)));
+    node.nodeValue = v.toLocaleString("en-US") + el.dataset.rest;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
