@@ -181,6 +181,17 @@ export function rpcTransaction(tx) {
     blobVersionedHashes: [],
   };
 }
+// Hegotá Reth's call/estimate dialect differs from the signed RLP field names.
+export function frameCallRequest(tx) {
+  const call = rpcTransaction(tx);
+  delete call.sender;
+  delete call.nonceKeys;
+  delete call.blobVersionedHashes;
+  call.frames = call.frames.map(({ gasLimit, stateGasLimit, ...frame }) => ({
+    ...frame, executionGas: gasLimit, stateGas: stateGasLimit,
+  }));
+  return call;
+}
 export function assessReceipt(receipt, expected, expectedFrames) {
   if (!receipt)
     return {

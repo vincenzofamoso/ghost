@@ -1,5 +1,5 @@
-import { DEVNET_ID, assessReceipt, rpcTransaction } from "./frames.mjs";
-import { getAddress, isAddress, toHex, keccak256 } from "viem";
+import { DEVNET_ID, assessReceipt, rpcTransaction, frameCallRequest } from "./frames.mjs";
+import { getAddress, isAddress, toHex, keccak256, padHex } from "viem";
 export const RPC = "https://rpc.hegota-devnet-0.ethpandaops.io";
 export const EXPLORER = "https://dora.hegota-devnet-0.ethpandaops.io";
 export const ANNOUNCER = "0x55649E01B5Df198D18D95b5cc5051630cfD45564";
@@ -24,21 +24,23 @@ export function rpcClient(
     try {
       const r = await fetcher(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-ERPC-Use-Upstream": "*reth*" },
         body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
         signal: ctl.signal,
         referrerPolicy: "no-referrer",
       });
-      if (!r.ok) throw Error("Devnet RPC unavailable (HTTP " + r.status + ").");
       const text = await r.text();
       if (text.length > 1500000)
         throw Error("RPC response exceeds research limit.");
-      const data = JSON.parse(text);
-      if (data.error)
+      let data;
+      try { data = JSON.parse(text); }
+      catch { throw Error("Devnet RPC unavailable (HTTP " + r.status + ")."); }
+      if (data.error && Number.isInteger(data.error.code) && typeof data.error.message === "string")
         throw new RpcError(
           String(data.error.message || "RPC rejected request.").slice(0, 240),
           data.error.code,
         );
+      if (!r.ok) throw Error("Devnet RPC unavailable (HTTP " + r.status + ").");
       if (!Object.hasOwn(data, "result")) throw Error("Invalid RPC response.");
       return data.result;
     } finally {
@@ -102,6 +104,33 @@ export async function simulate(rpc, tx) {
     };
   return assessed;
 }
+export async function preflight(rpc, tx) {
+  await assertDevnet(rpc);
+  const call = frameCallRequest(tx);
+  const corrupt = structuredClone(call);
+  corrupt.frames[0].data = corrupt.frames[0].data.slice(0, -2) +
+    (corrupt.frames[0].data.endsWith("00") ? "01" : "00");
+  // Some devnet clients accept the request while ignoring its frames. A failed
+  // proof must actually be rejected before a successful call is meaningful.
+  let rejectedProof = false;
+  try { await rpc("eth_call", [corrupt, "latest"]); }
+  catch (e) {
+    if (!e.rejected || !/proof frame failed/i.test(e.message)) throw e;
+    rejectedProof = true;
+  }
+  if (!rejectedProof)
+    throw Error("RPC accepted an invalid proof. Frame preflight is not trustworthy.");
+  if (await rpc("eth_call", [call, "latest"]) !== "0x")
+    throw Error("Unrecognized frame call result.");
+  const estimate = await rpc("eth_estimateGas", [call, "latest"]);
+  if (!/^0x[0-9a-f]{1,16}$/i.test(estimate ?? "") || BigInt(estimate) <= 0n || BigInt(estimate) > 2000000n)
+    throw Error("Unrecognized or excessive frame gas estimate.");
+  return {
+    state: "preflight", gasEstimate: estimate,
+    text: "Reth call and gas estimate passed; corrupt-proof control rejected. Estimated gas: " +
+      BigInt(estimate).toLocaleString() + ". No transaction was submitted. This is not a frame receipt or inclusion evidence.",
+  };
+}
 export async function sendFunding(provider, { from, to, value }) {
   const request = (method, params = []) => provider.request({ method, params });
   if (
@@ -139,4 +168,49 @@ export async function sendFunding(provider, { from, to, value }) {
 export async function broadcast(rpc, signed) {
   await assertDevnet(rpc);
   return rpc("eth_sendRawTransaction", [signed.raw]);
+}
+const NATIVE_LOG = "0xfffffffffffffffffffffffffffffffffffffffe";
+const TRANSFER_TOPIC = keccak256(toHex("Transfer(address,address,uint256)"));
+export function hasNativeTransfer(receipt, { sender, destination, amount }) {
+  // Hegotá emits native-ETH Transfer logs (EIP-7708). Require the event in the
+  // SENDER frame itself: a successful no-op frame must not count as a payment.
+  return receipt?.frameReceipts?.at(-1)?.logs?.some((log) =>
+    log.address?.toLowerCase() === NATIVE_LOG && !log.removed &&
+    log.topics?.length === 3 && log.topics[0]?.toLowerCase() === TRANSFER_TOPIC &&
+    log.topics[1]?.toLowerCase() === padHex(sender, { size: 32 }).toLowerCase() &&
+    log.topics[2]?.toLowerCase() === padHex(destination, { size: 32 }).toLowerCase() &&
+    /^0x[0-9a-f]{64}$/i.test(log.data ?? "") && BigInt(log.data) === BigInt(amount)
+  ) === true;
+}
+export async function inspectSpend(rpc, attempt) {
+  await assertDevnet(rpc);
+  const receipt = await rpc("eth_getTransactionReceipt", [attempt.hash]);
+  const result = assessReceipt(receipt, attempt.hash, attempt.frameCount);
+  if (result.state !== "included") return { receipt, result };
+  if (!/^0x[0-9a-f]{1,16}$/i.test(receipt.blockNumber ?? "") || BigInt(receipt.blockNumber) === 0n)
+    throw Error("Receipt block is unavailable; payment verification is incomplete.");
+  const block = receipt.blockNumber, before = toHex(BigInt(block) - 1n);
+  const [code, senderBefore, senderAfter, destinationBefore, destinationAfter] = await Promise.all([
+    rpc("eth_getCode", [attempt.sender, block]),
+    rpc("eth_getBalance", [attempt.sender, before]),
+    rpc("eth_getBalance", [attempt.sender, block]),
+    rpc("eth_getBalance", [attempt.destination, before]),
+    rpc("eth_getBalance", [attempt.destination, block]),
+  ]);
+  const transferVerified = hasNativeTransfer(receipt, attempt);
+  const accountCodeMatches = code.toLowerCase() === attempt.runtime.toLowerCase();
+  const paymentVerified = transferVerified && accountCodeMatches;
+  return { receipt, result: {
+    ...result, paymentVerified, transferVerified, accountCodeMatches,
+    text: paymentVerified
+      ? "Payment verified: all frames included, committed account code matches and the SENDER frame records the exact native-ETH transfer. Inclusion is not finality."
+      : "Frames included, but the expected payment was not verified. Check native transfer evidence and account code; do not treat this as a completed payment.",
+    balanceEvidence: { block, senderBefore, senderAfter, destinationBefore, destinationAfter,
+      senderDeltaWei: String(BigInt(senderAfter) - BigInt(senderBefore)),
+      destinationDeltaWei: String(BigInt(destinationAfter) - BigInt(destinationBefore)),
+      scope: "Block-boundary balances can include other transactions in the same block. The transfer is bound by its frame log.",
+    },
+    feeWei: /^0x[0-9a-f]+$/i.test(receipt.gasUsed ?? "") && /^0x[0-9a-f]+$/i.test(receipt.effectiveGasPrice ?? "")
+      ? String(BigInt(receipt.gasUsed) * BigInt(receipt.effectiveGasPrice)) : null,
+  } };
 }

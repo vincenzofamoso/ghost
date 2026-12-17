@@ -5,6 +5,7 @@ import {
   makePlan,
   encodeFrameTransaction,
   rpcTransaction,
+  frameCallRequest,
 } from "../src/frames.mjs";
 const r = (method, params = []) => ({ jsonrpc: "2.0", id: 1, method, params });
 test("relay refuses arbitrary methods, destinations and mainnet transactions", async () => {
@@ -48,7 +49,7 @@ test("relay refuses arbitrary methods, destinations and mainnet transactions", a
     ),
   );
   assert.throws(() =>
-    validate(r("eth_getBalance", ["0x" + "11".repeat(20), "0x1"])),
+    validate(r("eth_getBalance", ["0x" + "11".repeat(20), "earliest"])),
   );
 });
 test("same-origin relay forwards only JSON to the pinned devnet and has no signer", async () => {
@@ -79,6 +80,7 @@ test("same-origin relay forwards only JSON to the pinned devnet and has no signe
     assert.equal(calls.length, 1);
     assert.equal(calls[0].url, UPSTREAM);
     assert.equal(calls[0].options.headers.Authorization, undefined);
+    assert.equal(calls[0].options.headers["X-ERPC-Use-Upstream"], "*reth*");
     const bad = await fetch(base + "/rpc", {
       method: "POST",
       body: JSON.stringify(r("eth_accounts")),
@@ -89,6 +91,36 @@ test("same-origin relay forwards only JSON to the pinned devnet and has no signe
   } finally {
     await new Promise((resolve) => app.close(resolve));
   }
+});
+test("frame preflight relay rejects state overrides, foreign chains and excessive budgets", () => {
+  const plan = makePlan({ address: "0x" + "11".repeat(20), claimKey: "0x" + "77".repeat(32),
+    mode: 1, salt: "0x" + "88".repeat(32), initCode: "0x6000" },
+    { destination: "0x" + "22".repeat(20), amount: 100n });
+  const call = frameCallRequest(plan);
+  for (const method of ["eth_call", "eth_estimateGas"]) {
+    validate(r(method, [call, "latest"]));
+    assert.throws(() => validate(r(method, [call, "latest", {}])));
+    for (const patch of [{ chainId: "0x1" }, { maxFee: "0xffffffffffffffff" },
+      { frames: [] }, { stateOverrides: {} }, { blobVersionedHashes: [] }])
+      assert.throws(() => validate(r(method, [{ ...call, ...patch }, "latest"])));
+    const bad = structuredClone(call);
+    bad.frames[0].executionGas = "0xffffff";
+    assert.throws(() => validate(r(method, [bad, "latest"])));
+  }
+});
+test("relay preserves structured upstream validation errors returned with HTTP 500", async () => {
+  const app = server(async (_url, options) => new Response(JSON.stringify({
+    jsonrpc: "2.0", id: JSON.parse(options.body).id,
+    error: { code: -32603, message: "EIP-8141 proof frame failed" },
+  }), { status: 500 }));
+  await new Promise((resolve) => app.listen(0, "127.0.0.1", resolve));
+  try {
+    const response = await fetch("http://127.0.0.1:" + app.address().port + "/rpc", {
+      method: "POST", body: JSON.stringify(r("eth_chainId")),
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).error.code, -32603);
+  } finally { await new Promise((resolve) => app.close(resolve)); }
 });
 
 // The production launcher uses a current -> versioned-release symlink.

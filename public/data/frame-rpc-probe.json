@@ -1,9 +1,10 @@
 {
-  "checkedAt": "2026-12-17T13:44:23.554Z",
+  "checkedAt": "2026-12-17T14:21:28.710Z",
   "endpoint": "https://rpc.hegota-devnet-0.ethpandaops.io",
   "upstream": "*reth*",
   "scope": "Read-only calls and estimates with virtual sender balances. No broadcasts, frame receipts or inclusion evidence.",
   "chainId": 705632405,
+  "accountVersion": "ghost-pqsab-experimental-v3",
   "client": "reth/v2.12.1-0799c5a/x86_64-unknown-linux-gnu",
   "results": [
     {
@@ -50,7 +51,7 @@
       "method": "eth_estimateGas",
       "case": "valid",
       "http": 200,
-      "result": "0x11d350",
+      "result": "0x11d510",
       "expected": "accepted",
       "passed": true
     },
@@ -128,7 +129,7 @@
       "method": "eth_estimateGas",
       "case": "valid",
       "http": 200,
-      "result": "0x11fbd0",
+      "result": "0x11fd90",
       "expected": "accepted",
       "passed": true
     },

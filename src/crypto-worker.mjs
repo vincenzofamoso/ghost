@@ -8,6 +8,7 @@ import {
 } from "./stealth.mjs";
 import { seal, unseal } from "./vault.mjs";
 import { bytesToHex, hexToBytes } from "viem";
+import { ACCOUNT_VERSION } from "./account.mjs";
 import { makePlan, planSummary } from "./frames.mjs";
 let owner = null,
   outputs = [],
@@ -52,6 +53,7 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
       result = await seal(
         {
           schema: "ghost/research-identity/v1",
+          accountVersion: ACCOUNT_VERSION,
           seed: bytesToHex(owner.seed),
           mode: owner.mode,
           outputs,
@@ -71,6 +73,8 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
         v.signatures >= 100
       )
         throw Error("Invalid research identity in backup.");
+      if (v.accountVersion !== ACCOUNT_VERSION)
+        throw Error("Backup account version is unsupported. Keep the original backup; older experimental outputs must not be rederived with new bytecode.");
       const seed = hexToBytes(v.seed);
       let next;
       try {
@@ -79,7 +83,11 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
         seed.fill(0);
         v.seed = "";
       }
-      const found = v.outputs.map((e) => scanOutput(next, e)).filter(Boolean);
+      const found = v.outputs.map((e) => scanOutput(next, e));
+      if (found.some((o) => !o)) {
+        destroy(next);
+        throw Error("Backup contains an incompatible output. Original identity was preserved.");
+      }
       destroy(owner);
       owner = next;
       outputs = found.map((x) => x.envelope);

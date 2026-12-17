@@ -3,6 +3,7 @@ const proxy = {
   "/rpc": {
     target: "https://rpc.hegota-devnet-0.ethpandaops.io",
     changeOrigin: true,
+    headers: { "X-ERPC-Use-Upstream": "*reth*" },
     rewrite: () => "/",
   },
 };

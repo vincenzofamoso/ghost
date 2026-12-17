@@ -43,6 +43,10 @@ function assemble(build) {
   const a = {
     op: (n) => bytes.push(ops[n]),
     push: (n, size) => {
+      if (BigInt(n) === 0n && size === undefined) {
+        bytes.push(ops.PUSH0);
+        return;
+      }
       let h = BigInt(n).toString(16);
       size ??= Math.max(1, Math.ceil(h.length / 2));
       bytes.push(0x5f + size, ...Bufferless(h.padStart(size * 2, "0")));
@@ -88,9 +92,15 @@ export const RUNTIME_PREFIX = assemble((a) => {
     tx(10);
     op("FRAMEPARAM");
   };
-  // Ordinary ETH receives and direct external calls return without effect.
+  // VERIFY calls originate at ENTRY_POINT; SENDER calls originate at sender.
+  // Ordinary external calls return without effect.
   op("CALLER");
   push(170);
+  op("EQ");
+  ref("entry");
+  op("JUMPI");
+  op("CALLER");
+  op("ADDRESS");
   op("EQ");
   ref("entry");
   op("JUMPI");
@@ -120,6 +130,10 @@ export const RUNTIME_PREFIX = assemble((a) => {
   op("JUMPI");
   op("STOP");
   label("verify");
+  op("CALLER");
+  push(170);
+  op("EQ");
+  requireTrue();
   op("CALLDATASIZE");
   push(52);
   op("EQ");
@@ -193,6 +207,10 @@ export const RUNTIME_PREFIX = assemble((a) => {
   push(0);
   op("APPROVE");
   label("send");
+  op("CALLER");
+  op("ADDRESS");
+  op("EQ");
+  requireTrue();
   op("CALLDATASIZE");
   push(52);
   op("EQ");
@@ -256,4 +274,4 @@ export function counterfactual(ss, keyId, mode, ecAddress) {
     ]),
   };
 }
-export const ACCOUNT_VERSION = "ghost-pqsab-experimental-v1";
+export const ACCOUNT_VERSION = "ghost-pqsab-experimental-v3";

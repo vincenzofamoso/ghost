@@ -395,13 +395,13 @@
                 <p class="fine" id="plan-fee"></p>
                 <div class="button-row">
                   <button id="simulate" class="button secondary">
-                    Attempt RPC simulation</button
+                    Run Reth preflight</button
                   ><button id="download-plan" class="text-button">
                     Export plan report
                   </button>
                 </div>
                 <p id="simulation-status" class="result-line">
-                  No network simulation has run.
+                  No network preflight has run.
                 </p>
                 <label class="consent"
                   ><input type="checkbox" id="spend-consent" /><span
@@ -460,7 +460,7 @@
               <div class="evidence-row">
                 <span>GHOST flow</span
                 ><b id="ghost-evidence"
-                  >Local checks; no public spend claimed</b
+                  >PQ-only first spend measured on Hegotá devnet-0</b
                 >
               </div>
               <div class="evidence-row">
@@ -528,17 +528,26 @@
               </div>
               <h3>GHOST capability check</h3>
               <p class="fine">
-                17 December 2026: chain ID and factory code checked. The public
-                RPC rejected both state-overridden frame simulation attempts
-                with HTTP 406. Neither result establishes successful full-layout
-                execution.
+                17 December 2026: GHOST’s v3 PQ-only account was deployed and
+                spent in one four-frame transaction in block 22,422. The existing
+                destination received 0.0001 test ETH. All frames, committed code,
+                native transfer log and balance accounting were verified.
+                Total gas: 903,666. This single experiment is not an audit,
+                mainnet estimate, AND-mode inclusion test or sponsored flow.
               </p>
               <a
-                href="./data/devnet-probe.json"
+                href="./data/ghost-roundtrip.json"
                 target="_blank"
                 rel="noopener noreferrer"
-                >Read the recorded GHOST probe</a
+                >Read the measured GHOST round trip</a
               >
+              <p class="fine">
+                Reth call/estimate preflight includes a corrupt-proof control.
+                Preflight and gas estimates do not prove inclusion. An earlier
+                account version included a no-op SENDER frame; payment checks
+                now require the exact native transfer, not frame status alone.
+                Older experimental backups are version-checked and must be kept.
+              </p>
               <h3>Research boundaries</h3>
               <ul class="limits">
                 <li>

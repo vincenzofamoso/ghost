@@ -25,8 +25,8 @@ the minimum reward of 1 test ETH.
   receipt status `0x1`, block `22343`, transaction value `1000000000000000000`
   wei and recipient balance `1000000000000000000` wei at verification.
 
-This confirms funding of the operational wallet. It does not establish successful
-stealth-account deployment or a post-quantum spend.
+This confirms funding of the operational wallet. The later successful
+[stealth-account first spend](devnet-roundtrip.md) is a separate experiment.
 
 ## Tested public RPC route
 
@@ -39,8 +39,11 @@ also lists individual node URLs, but the tested direct endpoints require authent
 The public proxy's [method allowlist](https://github.com/ethpandaops/hegota-devnets/blob/master/kubernetes/devnet-0/erpc/values.yaml)
 allows `eth_call` and `eth_estimateGas`, but omits `eth_simulateV1`.
 The 406 simulation response is therefore a proxy capability limit.
-GHOST's existing browser simulation action still uses `eth_simulateV1`; this
-discovery script does not change the browser relay or deployed service.
+The browser and relay now use `eth_call`/`eth_estimateGas`, pin Reth, and require
+a rejected corrupt-proof control. Structured JSON-RPC validation errors from
+eRPC can use HTTP 500; the relay preserves these instead of labeling every
+non-200 response an outage. Historical `eth_simulateV1` results remain available
+as unsuccessful capability evidence.
 
 Reth accepts full frame call requests with `from` identifying the sender,
 frame limits named `executionGas` and `stateGas`, `maxFee` as the total fee budget,
