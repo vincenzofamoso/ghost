@@ -169,6 +169,18 @@ test("encrypted backups authenticate ciphertext and parameters without exposing 
   await assert.rejects(unseal(encrypted, "wrong passphrase here"));
   await assert.rejects(unseal({ ...encrypted, iterations: 1 }, password));
   await assert.rejects(seal(payload, "short"));
+  const fullSession = {
+    ...payload,
+    outputs: Array.from({ length: 100 }, () => ({
+      ephemeralPubKey: "0x" + "ab".repeat(1121),
+    })),
+  };
+  const fullBackup = await seal(fullSession, password);
+  assert.deepEqual(
+    await unseal(fullBackup, password),
+    fullSession,
+    "a maximum-size session backup remains restorable",
+  );
   const changed = {
     ...encrypted,
     ciphertext:

@@ -62,7 +62,7 @@ export async function unseal(envelope, password) {
     envelope.cipher !== "AES-256-GCM" ||
     !/^0x[0-9a-f]{32}$/i.test(envelope.salt) ||
     !/^0x[0-9a-f]{24}$/i.test(envelope.iv) ||
-    !/^0x[0-9a-f]{32,200000}$/i.test(envelope.ciphertext) ||
+    !/^0x[0-9a-f]{32,1200000}$/i.test(envelope.ciphertext) ||
     envelope.ciphertext.length % 2
   )
     throw Error("Invalid GHOST encrypted backup.");
