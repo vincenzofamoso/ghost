@@ -1,5 +1,4 @@
 import http from "node:http";
-import { pathToFileURL } from "node:url";
 export const UPSTREAM = "https://rpc.hegota-devnet-0.ethpandaops.io";
 const ALLOWED = new Set([
   "eth_chainId",
@@ -271,5 +270,5 @@ export function server(fetcher = fetch) {
     }
   });
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  server().listen(19044, "127.0.0.1");
+if (import.meta.main)
+  server().listen(Number(process.env.GHOST_RPC_PORT || 19044), "127.0.0.1");
