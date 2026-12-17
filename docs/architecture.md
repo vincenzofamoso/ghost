@@ -1,0 +1,54 @@
+# GHOST research implementation
+
+GHOST implements a browser-held disposable recipient, hybrid stealth discovery and an experimental PQ Stealth Account Bootstrap account. It is not a production wallet and has no independent security audit.
+
+## Sources and experimental choices
+
+- [Bootstrap draft](https://github.com/siriusthemaster/ERCs/blob/pq-stealth-account-bootstrap/ERCS/erc-draft_pq_stealth_account_bootstrap.md), discussed [16 December 2026](https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803).
+- [ERC-8441](https://ercs.ethereum.org/ERCS/erc-8441), implemented with the author's pinned `erc8441-ts` 0.2.0 package.
+- [EIP-8141](https://eips.ethereum.org/EIPS/eip-8141) and the Hegotá devnet-0 RPC transaction format. The published proof fixture authenticates the exact signature hash and identifying transaction hash used here.
+- `@hypertree/core` 0.2.0, JSR revision 11, pinned tarball plus lockfile integrity. Its 36-byte key / 5,646-byte signature format verifies the published Hegotá proof. The package pins lean-sphincs `1758c48e152ca22317b8e680242301505db44a19`; EIP-8141 names `e03316dff00781c6e11a9ddaba15d3f6b63a87d5`. A byte-for-byte proof verification is tested rather than assuming compatibility from a package name. Do not silently upgrade to the new 40-byte profile.
+
+The draft leaves `SCHEME_ID` and `ACCOUNT_INITCODE_PREFIX` TBD. GHOST does not claim either is standardized. Its scheme ID is `uint256(keccak256("GHOST/PQSAB/research/v1"))`, not scheme 3. It uses ERC-8441's scheme-3 hybrid discovery building blocks under this experimental announcement ID.
+
+Recipient base keys use `deriveKeys(master32)` from `erc8441-ts`. The leanSPHINCS seed is `keccak256(UTF8("GHOST/research/lean-key/v1") || master32)`. This is GHOST's research derivation label, not a claim of compliance with the companion draft key hierarchy. The public meta-address is the base 1,250 bytes followed by verifier (20), claim key (32) and mode (1), total 1,303 bytes.
+
+## Discovery
+
+Each sender draws a fresh ephemeral secp256k1 scalar and 32 bytes of ML-KEM encapsulation randomness with the platform CSPRNG. The library generates the ERC-8441 announcement contribution. GHOST computes the same hybrid shared secret with the library's combiner, derives `salt = keccak256("PQSAB/salt/v1" || ss)`, commits `keccak256(verifier || claim_key)`, mode and optional one-time EC address in the init code, and computes CREATE2 under the canonical deterministic factory.
+
+Scanners first validate schema, chain, experimental scheme ID, lengths and view tag. They recompute the full counterfactual address; a tag match alone is insufficient. A public discovery envelope can be passed directly to a recipient. The optional ERC-5564 announcement is a separate wallet transaction after funding. No ERC-6538 registration is performed, because the scheme ID and reference prefix remain draft choices.
+
+## Experimental account
+
+`src/account.mjs` contains an original assembler and reproducible fixed prefix. The constructor copies the runtime plus immutable `key_id || mode || ec_addr` suffix into code. The account only acts when called by EIP-8141's `ENTRY_POINT`, in a type-6 transaction whose sender and resolved frame target equal itself.
+
+VERIFY requires exactly 52 calldata bytes, checks their hash against the immutable commitment, requires the pinned leanSPHINCS verifier and `HASCLAIM(verifier, claim_key, TXPARAM(SIG_HASH))`, then requires the one-time EC claim in AND mode. It calls APPROVE with the frame's allowed scope. Ordinary receive calls return without effect.
+
+SENDER accepts one packed native-ETH call: destination (20 bytes) and amount (32 bytes), then calls that destination with empty calldata. This is deliberately narrower than the draft's general batch interface. There is no owner, upgrade, token sweep, arbitrary calldata, key rotation or recovery. Factory bytecode is pinned by hash before preparing and broadcasting.
+
+The fixed runtime prefix is 257 bytes; with 53 immutable bytes the deployed runtime is 310 bytes. This is a GHOST layout, not the author's unpublished reference layout. No public-chain deployment or successful full-prefix gas measurement is claimed.
+
+## Frame transaction
+
+The self-paid layout is leanSPHINCS PROOF, optional EC PROOF, DEFAULT factory deployment (omitted for an already deployed matching account), VERIFY with payment/execution approval, then SENDER. All proofs sign the canonical EIP-8141 signature hash. The identifying transaction hash uses the ordered concatenation of individual proof digests as specified by EIP-8141. The fixture test reproduces an actual published hash and validates its signature.
+
+Requested first-spend budgets: PQ proof 21,300 execution; optional EC proof 3,000; deploy 65,000 execution / 500,000 state; verify 10,000 execution; sender 50,000 execution / 250,000 state. These are caps for an experiment, not measured gas. The deploy validation state budget and the 100,000 verification cap still need actual client inclusion evidence. The default maximum total fee is 0.002 test ETH, capped at 0.005; native transfer and funding are capped at 0.01 test ETH each.
+
+The UI does a fresh chain, nonce, balance, factory and account-code check, signs and verifies locally, then permits an optional RPC simulation and an explicitly consented submission. No ECDSA-spending fallback, auto-retry or background polling exists. The HTTP 406 simulation result is retained in `public/data/devnet-probe.json`; it establishes no successful execution. Pending/uncertain attempts block another plan. Receipts must match the local hash and expected frame count; every frame must succeed. Top-level status does not establish success or failure. Inclusion is not finality.
+
+## Keys and backups
+
+The Web Worker owns private key material. The page receives public identities and public transaction artifacts. No key goes to a server, wallet connection, storage API, telemetry or log. The site has no analytics and self-hosts assets. Signed frame transactions reveal their proofs only on explicit devnet submission or RPC simulation. The worker is deterministic cryptographic application code, not an AI agent.
+
+Encrypted backups use PBKDF2-SHA256 (260,000 iterations, 16-byte random salt), AES-256-GCM (12-byte random IV) and authenticated domain context. Passphrases must have 12–256 characters. The encrypted payload contains the master seed, mode, discovery envelopes and local signing counter. Backups are not a guarantee against weak passphrases or compromised browsers. Funds sent after a backup need discovery envelopes or chain scanning to be found again. A browser download cannot prove the user saved the file.
+
+GHOST imposes 100 signing requests per loaded research identity. Restoring an older backup can roll back that counter, so it is not an enforceable lifetime cap across copies. The underlying profile also has its own finite signing limit. Use disposable keys. Memory clearing is best effort; JavaScript and WASM do not offer a complete erasure guarantee.
+
+## Privacy limits
+
+The spend publishes the claim key, linking the output to a known public meta-address and other outputs spent under that key. Sender knowledge, exported derivation plans, reused destinations, RPC logs and public registration can create additional links. A scanner can find payments and learns timing and counts. No anonymity or private-payment guarantee is claimed. The app does not support mainnet, encryption of onchain content, sponsored/token-only spends or a production recovery scheme.
+
+## Validation scope
+
+Node tests cover fresh discovery, full-address mismatches, foreign identities, policy, bound proofs, the published proof/hash fixture, encrypted-backup authentication, network guards, receipt interpretation and account instruction branches. Local Anvil verifies funding before deployment, CREATE2 address/runtime equality and harmless ordinary calls. It does not implement EIP-8141 and is not used to claim a full frame-spend result. The small instruction model checks GHOST stack/branch logic without gas; it is not an independent client implementation. Browser checks run real cryptography with simulated wallet/RPC balances and submission outcomes.

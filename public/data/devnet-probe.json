@@ -1,0 +1,26 @@
+{
+  "checkedAt": "2026-12-17T04:27:00.780Z",
+  "network": "hegota-devnet-0",
+  "rpc": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "operation": "read-only capability checks and state-overridden simulation; no transaction broadcasts",
+  "chainId": 705632405,
+  "factory": {
+    "address": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
+    "codeHash": "0x2fa86add0aed31f33a762c9d88e807c475bd51d0f52bd0955754b2608f7e4989",
+    "codeBytes": 69
+  },
+  "simulation": [
+    {
+      "mode": 1,
+      "error": "Devnet RPC unavailable (HTTP 406).",
+      "code": null,
+      "conclusion": "No successful full-layout execution is established."
+    },
+    {
+      "mode": 2,
+      "error": "Devnet RPC unavailable (HTTP 406).",
+      "code": null,
+      "conclusion": "No successful full-layout execution is established."
+    }
+  ]
+}
