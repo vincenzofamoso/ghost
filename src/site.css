@@ -1451,3 +1451,200 @@ code {
     transition: none !important;
   }
 }
+
+/* ---------- motion (only when the visitor allows it) ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow: 0 0 6px var(--ecto);
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 16px var(--ecto);
+    opacity: 0.55;
+  }
+}
+@keyframes march {
+  to {
+    background-position: 0 22px;
+  }
+}
+@keyframes print {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-18px) rotate(0.6deg);
+  }
+  to {
+    clip-path: inset(0 0 -40px 0);
+    transform: rotate(0.6deg);
+  }
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-4deg) scale(2.2);
+  }
+  70% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-6vw);
+  }
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enhanced .hero-topline,
+  .enhanced .hero-copy > *,
+  .enhanced .hero-schematic {
+    animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .enhanced .hero-copy > :nth-child(1) {
+    animation-delay: 0.08s;
+  }
+  .enhanced .hero-copy > :nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .enhanced .hero-copy > :nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  .enhanced .hero-copy > :nth-child(4) {
+    animation-delay: 0.4s;
+  }
+  .enhanced .hero-schematic {
+    animation-delay: 0.25s;
+  }
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s),
+      transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s);
+  }
+  .reveal.in {
+    opacity: 1;
+    transform: none;
+  }
+  .receipt.reveal {
+    opacity: 1;
+    transform: rotate(0.6deg);
+    clip-path: inset(0 0 100% 0);
+    transition: none;
+  }
+  .receipt.reveal.in {
+    animation: print 1.3s cubic-bezier(0.3, 0.6, 0.2, 1) both;
+  }
+  .receipt.reveal .stamp {
+    opacity: 0;
+  }
+  .receipt.reveal.in .stamp {
+    animation: stamp 0.45s 1.2s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+  .schematic-head span:first-child::before,
+  .proof-label::before {
+    animation: glow 2.4s ease-in-out infinite;
+  }
+  .flow-connector {
+    border-left: 0;
+    width: 1px;
+    background: repeating-linear-gradient(
+        var(--orange) 0 4px,
+        transparent 4px 8px
+      )
+      0 0 / 1px 22px;
+    animation: march 1.1s linear infinite;
+  }
+  .lifecycle-panel:not([hidden]) {
+    animation: panel-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .lifecycle-panel:not([hidden]) .flow-node {
+    animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .lifecycle-panel .flow-node:nth-child(3) {
+    animation-delay: 0.08s;
+  }
+  .lifecycle-panel .flow-node:nth-child(5) {
+    animation-delay: 0.16s;
+  }
+  .lifecycle-panel .flow-node:nth-child(7) {
+    animation-delay: 0.24s;
+  }
+  .flow-node {
+    transition:
+      transform 0.2s,
+      border-color 0.2s;
+  }
+  .flow-node:hover {
+    transform: translateX(4px);
+    border-color: var(--orange);
+  }
+  .endcap::after {
+    animation: drift 14s ease-in-out infinite alternate;
+  }
+  .wordmark:hover img {
+    animation: bob 0.9s ease-in-out infinite;
+  }
+  .tech-row h3::before {
+    transition: letter-spacing 0.3s;
+  }
+  .tech-row:hover h3::before {
+    letter-spacing: 0.3em;
+  }
+  .action {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .action.primary::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, #ffffff55 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.6s;
+    z-index: -1;
+  }
+  .action.primary:hover::before {
+    transform: translateX(120%);
+  }
+  .doc-section.reveal {
+    transform: translateY(16px);
+  }
+}
