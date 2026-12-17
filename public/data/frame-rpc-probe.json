@@ -1,0 +1,167 @@
+{
+  "checkedAt": "2026-12-17T13:44:23.554Z",
+  "endpoint": "https://rpc.hegota-devnet-0.ethpandaops.io",
+  "upstream": "*reth*",
+  "scope": "Read-only calls and estimates with virtual sender balances. No broadcasts, frame receipts or inclusion evidence.",
+  "chainId": 705632405,
+  "client": "reth/v2.12.1-0799c5a/x86_64-unknown-linux-gnu",
+  "results": [
+    {
+      "mode": 1,
+      "method": "eth_call",
+      "case": "valid",
+      "http": 200,
+      "result": "0x",
+      "expected": "accepted",
+      "passed": true
+    },
+    {
+      "mode": 1,
+      "method": "eth_call",
+      "case": "corrupt-proof",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "EIP-8141 proof frame failed",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 1,
+      "method": "eth_call",
+      "case": "changed-nonce",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "nonce too high",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 1,
+      "method": "eth_call",
+      "case": "unfunded",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "EIP-8141 VERIFY frame failed",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 1,
+      "method": "eth_estimateGas",
+      "case": "valid",
+      "http": 200,
+      "result": "0x11d350",
+      "expected": "accepted",
+      "passed": true
+    },
+    {
+      "mode": 1,
+      "method": "eth_estimateGas",
+      "case": "corrupt-proof",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "EIP-8141 proof frame failed",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 1,
+      "method": "eth_estimateGas",
+      "case": "changed-nonce",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "nonce too high",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 1,
+      "method": "eth_estimateGas",
+      "case": "unfunded",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "EIP-8141 VERIFY frame failed",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 2,
+      "method": "eth_call",
+      "case": "valid",
+      "http": 200,
+      "result": "0x",
+      "expected": "accepted",
+      "passed": true
+    },
+    {
+      "mode": 2,
+      "method": "eth_call",
+      "case": "corrupt-proof",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "EIP-8141 proof frame failed",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 2,
+      "method": "eth_call",
+      "case": "changed-nonce",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "nonce too high",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 2,
+      "method": "eth_call",
+      "case": "unfunded",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "EIP-8141 VERIFY frame failed",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 2,
+      "method": "eth_estimateGas",
+      "case": "valid",
+      "http": 200,
+      "result": "0x11fbd0",
+      "expected": "accepted",
+      "passed": true
+    },
+    {
+      "mode": 2,
+      "method": "eth_estimateGas",
+      "case": "corrupt-proof",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "EIP-8141 proof frame failed",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 2,
+      "method": "eth_estimateGas",
+      "case": "changed-nonce",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "nonce too high",
+      "expected": "rejected",
+      "passed": true
+    },
+    {
+      "mode": 2,
+      "method": "eth_estimateGas",
+      "case": "unfunded",
+      "http": 500,
+      "errorCode": -32603,
+      "error": "EIP-8141 VERIFY frame failed",
+      "expected": "rejected",
+      "passed": true
+    }
+  ],
+  "passed": true
+}
