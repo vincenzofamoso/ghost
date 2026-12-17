@@ -12,6 +12,22 @@ The dedicated operational funding wallet is stored outside this repository with
 owner-only permissions. It is separate from the browser-held recipient identities.
 No funding key or seed belongs in this documentation or in application releases.
 
+## Confirmed faucet funding
+
+On 17 December 2026, headless Chromium completed the public faucet's normal
+verification, proof-of-work mining and claim flow. Mining stopped after reaching
+the minimum reward of 1 test ETH.
+
+- Recipient: `0xBF2710F0e2C0940F55853765Bb0AD244c6c79811`.
+- [Claim transaction](https://dora.hegota-devnet-0.ethpandaops.io/tx/0xda8eb94acdda742a93ac4448ac9a9f34d2a5a608c69c6bb18321d5d86d67de39):
+  `0xda8eb94acdda742a93ac4448ac9a9f34d2a5a608c69c6bb18321d5d86d67de39`.
+- Independently checked through the Reth RPC route below: chain ID `705632405`,
+  receipt status `0x1`, block `22343`, transaction value `1000000000000000000`
+  wei and recipient balance `1000000000000000000` wei at verification.
+
+This confirms funding of the operational wallet. It does not establish successful
+stealth-account deployment or a post-quantum spend.
+
 ## Tested public RPC route
 
 Endpoint: <https://rpc.hegota-devnet-0.ethpandaops.io>.
