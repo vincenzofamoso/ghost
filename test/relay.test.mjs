@@ -1,0 +1,92 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { server, validate, UPSTREAM } from "../server/rpc.mjs";
+import {
+  makePlan,
+  encodeFrameTransaction,
+  rpcTransaction,
+} from "../src/frames.mjs";
+const r = (method, params = []) => ({ jsonrpc: "2.0", id: 1, method, params });
+test("relay refuses arbitrary methods, destinations and mainnet transactions", async () => {
+  assert.throws(() => validate(r("personal_unlockAccount", [])));
+  assert.throws(() =>
+    validate(
+      r("eth_getLogs", [
+        {
+          address: "0x" + "11".repeat(20),
+          fromBlock: "0x1",
+          toBlock: "0x2",
+          topics: [],
+        },
+      ]),
+    ),
+  );
+  assert.throws(() => validate(r("eth_sendRawTransaction", ["0x02abcd"])));
+  const tx = makePlan(
+    {
+      address: "0x" + "11".repeat(20),
+      claimKey: "0x" + "77".repeat(32),
+      mode: 1,
+      salt: "0x" + "88".repeat(32),
+      initCode: "0x6000",
+    },
+    { destination: "0x" + "22".repeat(20), amount: 100n },
+  );
+  validate(r("eth_sendRawTransaction", [encodeFrameTransaction(tx)]));
+  assert.throws(() =>
+    validate(
+      r("eth_sendRawTransaction", [
+        encodeFrameTransaction({ ...tx, chainId: 1 }),
+      ]),
+    ),
+  );
+  assert.throws(() =>
+    validate(
+      r("eth_sendRawTransaction", [
+        encodeFrameTransaction({ ...tx, maxFee: 6000000000000000n }),
+      ]),
+    ),
+  );
+  assert.throws(() =>
+    validate(r("eth_getBalance", ["0x" + "11".repeat(20), "0x1"])),
+  );
+});
+test("same-origin relay forwards only JSON to the pinned devnet and has no signer", async () => {
+  const calls = [],
+    app = server(async (url, options) => {
+      calls.push({ url, options });
+      const q = JSON.parse(options.body);
+      return new Response(
+        JSON.stringify({ jsonrpc: "2.0", id: q.id, result: "0x2a0f1895" }),
+      );
+    });
+  await new Promise((resolve) => app.listen(0, "127.0.0.1", resolve));
+  const base = "http://127.0.0.1:" + app.address().port;
+  try {
+    const health = await (await fetch(base + "/health")).json();
+    assert.equal(health.signer, false);
+    const result = await (
+      await fetch(base + "/rpc", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "not-forwarded",
+        },
+        body: JSON.stringify(r("eth_chainId")),
+      })
+    ).json();
+    assert.equal(result.result, "0x2a0f1895");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, UPSTREAM);
+    assert.equal(calls[0].options.headers.Authorization, undefined);
+    const bad = await fetch(base + "/rpc", {
+      method: "POST",
+      body: JSON.stringify(r("eth_accounts")),
+    });
+    assert.equal(bad.status, 400);
+    assert.equal(calls.length, 1);
+    assert.equal((await fetch(base + "/rpc")).status, 404);
+  } finally {
+    await new Promise((resolve) => app.close(resolve));
+  }
+});

@@ -11,7 +11,12 @@ export class RpcError extends Error {
     this.rejected = true;
   }
 }
-export function rpcClient(url = RPC, fetcher = fetch) {
+export function rpcClient(
+  url = typeof document === "undefined"
+    ? RPC
+    : new URL("rpc", document.baseURI).href,
+  fetcher = fetch,
+) {
   let id = 0;
   return async (method, params = []) => {
     const ctl = new AbortController(),

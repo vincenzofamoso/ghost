@@ -1,8 +1,15 @@
 import { defineConfig } from "vite";
+const proxy = {
+  "/rpc": {
+    target: "https://rpc.hegota-devnet-0.ethpandaops.io",
+    changeOrigin: true,
+    rewrite: () => "/",
+  },
+};
 export default defineConfig({
   base: "./",
-  server: { host: "127.0.0.1", port: 19041, strictPort: true },
-  preview: { host: "127.0.0.1", port: 19042, strictPort: true },
+  server: { host: "127.0.0.1", port: 19041, strictPort: true, proxy },
+  preview: { host: "127.0.0.1", port: 19042, strictPort: true, proxy },
   worker: { format: "es" },
   build: { target: "es2022" },
 });
