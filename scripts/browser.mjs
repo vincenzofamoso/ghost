@@ -58,6 +58,9 @@ try {
   p.on("dialog", (d) => d.accept());
   let balances = "0x0",
     code = "0x",
+    simulationMode = "unavailable",
+    releaseSimulation,
+    simulationStarted,
     networkCalls = [];
   const factory =
     "0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe03601600081602082378035828234f58015156039578182fd5b8082525050506014600cf3";
@@ -81,7 +84,23 @@ try {
     else if (q.method === "eth_getLogs") result = [];
     else if (q.method === "eth_getTransactionReceipt") result = null;
     else if (q.method === "eth_simulateV1") {
-      await route.fulfill({ status: 406, body: "Not Acceptable" });
+      if (simulationMode === "unavailable") {
+        await route.fulfill({ status: 406, body: "Not Acceptable" });
+        return;
+      }
+      const frames = q.params[0].blockStateCalls[0].calls[0].frames
+        .map(() => ({ status: "0x1", gasUsed: "0x10" }));
+      if (simulationMode === "partial") frames.pop();
+      if (simulationMode === "delayed") {
+        await new Promise((resolve) => {
+          releaseSimulation = resolve;
+          simulationStarted();
+        });
+      }
+      await route.fulfill({ json: {
+        jsonrpc: "2.0", id: q.id,
+        result: [{ calls: [{ frameReceipts: frames }] }],
+      } });
       return;
     } else if (q.method === "eth_sendRawTransaction") {
       await route.fulfill({
@@ -251,7 +270,39 @@ try {
     ),
     "unavailable simulation is not shown as successful",
   );
+  simulationMode = "partial";
+  await p.locator("#simulate").click();
+  await p.waitForFunction(() =>
+    document.querySelector("#simulation-status").textContent.includes("count does not match"),
+  );
+  check(
+    !(await p.locator("#simulation-status").textContent()).includes("simulated successfully"),
+    "partial frame evidence cannot establish full-plan simulation success",
+  );
+  simulationMode = "complete";
+  await p.locator("#simulate").click();
+  await p.waitForFunction(() =>
+    document.querySelector("#simulation-status").textContent.includes("All planned frames simulated successfully"),
+  );
+  check(
+    (await p.locator("#simulation-status").textContent()).includes("No transaction was submitted"),
+    "complete simulation is explicitly distinct from transaction inclusion",
+  );
+  check(
+    networkCalls.filter((q) => q.method === "eth_sendRawTransaction").length === 0,
+    "simulation never submits a transaction",
+  );
+  simulationMode = "delayed";
+  const started = new Promise((resolve) => { simulationStarted = resolve; });
+  await p.locator("#simulate").click();
+  await started;
   await p.locator("#destination").fill("0x" + "33".repeat(20));
+  releaseSimulation();
+  await p.waitForFunction(() => !document.querySelector("#prepare").disabled);
+  check(
+    (await p.locator("#simulation-status").textContent()) === "No network simulation for the current inputs.",
+    "delayed simulation evidence is discarded after spend inputs change",
+  );
   check(
     await p.locator("#plan-details").isHidden(),
     "editing destination invalidates the signed plan",

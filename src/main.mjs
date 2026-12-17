@@ -161,6 +161,8 @@ async function invalidate() {
   revision++;
   plan = null;
   $("#spend-consent").checked = false;
+  $("#simulation-status").textContent =
+    "No network simulation for the current inputs.";
   ui();
   await cryptoCall("invalidate");
 }
@@ -756,10 +758,13 @@ $("#spend-consent").addEventListener("change", ui);
 $("#simulate").addEventListener("click", () =>
   run(async () => {
     if (!plan) throw Error("Prepare a plan first.");
+    const review = plan;
     try {
-      const result = await simulate(rpc, plan.tx);
+      const result = await simulate(rpc, review.tx);
+      if (plan !== review) return;
       $("#simulation-status").textContent = "RPC simulation: " + result.text;
     } catch (e) {
+      if (plan !== review) return;
       $("#simulation-status").textContent =
         "Simulation unavailable or rejected: " +
         e.message +

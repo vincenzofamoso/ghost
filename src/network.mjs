@@ -70,7 +70,10 @@ export async function simulate(rpc, tx) {
     "latest",
   ]);
   const calls = result?.[0]?.calls;
-  if (!Array.isArray(calls) || calls.length !== 1)
+  if (
+    !Array.isArray(result) || result.length !== 1 ||
+    !Array.isArray(calls) || calls.length !== 1
+  )
     throw Error("RPC did not return a recognizable simulation.");
   const call = calls[0];
   if (call.error)
@@ -83,7 +86,21 @@ export async function simulate(rpc, tx) {
     throw Error(
       "RPC returned no frame-level simulation evidence. This does not establish spendability.",
     );
-  return assessReceipt({ frameReceipts: frames });
+  const assessed = assessReceipt(
+    { frameReceipts: frames }, undefined, tx.frames.length,
+  );
+  if (assessed.state === "included")
+    return {
+      ...assessed,
+      state: "simulated",
+      text: "All planned frames simulated successfully. No transaction was submitted; inclusion is not established.",
+    };
+  if (assessed.state === "failed")
+    return {
+      ...assessed,
+      text: "At least one planned frame failed or was skipped in simulation.",
+    };
+  return assessed;
 }
 export async function sendFunding(provider, { from, to, value }) {
   const request = (method, params = []) => provider.request({ method, params });

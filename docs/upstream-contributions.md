@@ -8,6 +8,15 @@ devnet transaction. Submitted from `vincenzofamoso`; acceptance and merge remain
 upstream decisions. The example explicitly distinguishes the current draft from
 the historical Hegotá hashed-key wire format.
 
+## ERC-8441 TypeScript SDK
+
+[Draft PR #41](https://github.com/siriusthemaster/erc8441-ts/pull/41) adds a
+packed-package Chromium module Worker suite and a CI job. It covers 12 existing
+known-answer vectors, malformed inputs, stable error codes, byte transfers and
+browser randomness. Local validation passed 426 existing tests, 19 conformance
+cases and 16 browser checks. Separate-model review completed after fixing consumer
+dependency isolation. The PR remains a draft pending upstream review.
+
 ## Kohaku Rust: proposed interoperability tests
 
 Coordination request:
