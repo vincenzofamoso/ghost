@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.secrets/
+runtime/
+*.key
+*.pem
+*.log
+coverage/
+test-results/
+playwright-report/
+.cache/
+vendor-src/
+bin/
