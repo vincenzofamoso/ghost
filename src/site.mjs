@@ -61,56 +61,64 @@ function ghostField(stage) {
         if (inside) {
           // brighter toward the head, softer toward the hem
           const shade = 1 - Math.max(0, gy - 22) / 34;
-          dots.push({ x, y, r: step * 0.36 * shade + step * 0.1, kind: 1, p: rand() * 6.28, a: 0.75 + 0.25 * shade });
+          dots.push({ x, y, r: step * 0.36 * shade + step * 0.1, kind: 1, p: rand() * 6.28, a: 0.8 + 0.2 * shade });
         } else if (rand() < 0.22) {
           dots.push({ x, y, r: step * 0.09 + rand() * step * 0.08, kind: 0, p: rand() * 6.28, a: 0.15 + rand() * 0.25 });
         }
       }
     }
   }
+  // One cycle: solid, dissolve pixel by pixel to near-transparent, linger
+  // as a faint outline, then rematerialize in a fresh random order.
+  const CYCLE = 15000;
+  const SOLID = 2200;
+  const FADE_OUT = 6500;
+  const GONE = 2600;
+  const FADE_IN = 3700;
+  const PIXEL = 520; // how long one dot takes to fade
+  const FLOOR = 0.07; // what remains of a dot when the ghost is gone
+  function presence(d, t) {
+    if (still) return 1;
+    const c = t % CYCLE;
+    const n = Math.floor(t / CYCLE);
+    // each dot gets its own moment, reshuffled every cycle
+    const order = (d.p * 9.73 + n * 0.618) % 1;
+    const ease = (k) => k * k * (3 - 2 * k);
+    if (c < SOLID) return 1;
+    if (c < SOLID + FADE_OUT) {
+      const at = SOLID + order * (FADE_OUT - PIXEL);
+      return 1 - (1 - FLOOR) * ease(Math.min(1, Math.max(0, (c - at) / PIXEL)));
+    }
+    if (c < SOLID + FADE_OUT + GONE) return FLOOR;
+    const at = SOLID + FADE_OUT + GONE + ((order * 7.31) % 1) * (FADE_IN - PIXEL);
+    return FLOOR + (1 - FLOOR) * ease(Math.min(1, Math.max(0, (c - at) / PIXEL)));
+  }
   function draw(t) {
     ctx.clearRect(0, 0, w, h);
-    const scan = still ? -1 : ((t / 5200) % 1) * (h + 120) - 60;
-    const intro = still ? 1 : Math.min(1, t / 1600);
-    const float = still ? 0 : Math.sin(t / 1300) * 4;
-    const cycle = t % 4200;
-    const blink = !still && t > 2000 && cycle < 140;
+    const intro = still ? 1 : Math.min(1, t / 1400);
+    const float = still ? 0 : Math.sin(t / 1600) * 3;
     for (const d of dots) {
-      const near = scan < 0 ? 0 : Math.max(0, 1 - Math.abs(d.y - scan) / 46);
-      let x = d.x;
-      let y = d.y;
+      if (d.kind === 2) continue;
       let hot = 0;
       if (pointer.on) {
-        const dx = d.x - pointer.x;
-        const dy = d.y + float - pointer.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        hot = Math.max(0, 1 - dist / 90);
-        if (d.kind && hot) {
-          x += (dx / dist) * hot * 14;
-          y += (dy / dist) * hot * 14;
-        }
+        const dist = Math.hypot(d.x - pointer.x, d.y + float - pointer.y);
+        hot = Math.max(0, 1 - dist / 80);
       }
-      if (d.kind === 2) {
-        if (!blink) continue;
-        ctx.globalAlpha = d.a;
-        ctx.fillStyle = "#ff6b3d";
-        ctx.beginPath();
-        ctx.arc(x, y + float, d.r, 0, 6.283);
-        ctx.fill();
-      } else if (d.kind) {
-        const pulse = still ? 1 : 0.9 + 0.1 * Math.sin(t / 900 + d.p);
+      if (d.kind) {
+        // the pointer acts as a lamp: it brings hidden pixels back
+        const seen = Math.max(presence(d, t), hot);
         const show = Math.min(1, Math.max(0, intro * 1.6 - (d.p / 6.28) * 0.6));
-        ctx.globalAlpha = Math.min(1, d.a * pulse * show + hot * 0.3);
-        ctx.fillStyle = near > 0.3 || hot > 0.45 ? "#ffd2bf" : "#ff6b3d";
+        ctx.globalAlpha = d.a * seen * show;
+        ctx.fillStyle = hot > 0.5 ? "#ffd2bf" : "#ff6b3d";
         ctx.beginPath();
-        ctx.arc(x, y + float, d.r * (1 + near * 0.25 + hot * 0.2), 0, 6.283);
+        ctx.arc(d.x, d.y + float, d.r, 0, 6.283);
         ctx.fill();
       } else {
-        const flick = still ? 1 : 0.55 + 0.45 * Math.sin(t / 700 + d.p * 3);
-        ctx.globalAlpha = Math.min(1, d.a * flick + near * 0.5 + hot * 0.8);
-        ctx.fillStyle = near > 0.2 || hot > 0.1 ? "#c8f17a" : "#8d9a92";
+        const flick = still ? 1 : 0.55 + 0.45 * Math.sin(t / 900 + d.p * 3);
+        ctx.globalAlpha = Math.min(1, d.a * flick + hot * 0.6);
+        ctx.fillStyle = hot > 0.1 ? "#c8f17a" : "#8d9a92";
         ctx.beginPath();
-        ctx.arc(x, y, d.r * (1 + hot * 1.4), 0, 6.283);
+        ctx.arc(d.x, d.y, d.r, 0, 6.283);
         ctx.fill();
       }
     }
