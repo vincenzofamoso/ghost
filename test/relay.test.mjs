@@ -90,3 +90,48 @@ test("same-origin relay forwards only JSON to the pinned devnet and has no signe
     await new Promise((resolve) => app.close(resolve));
   }
 });
+
+// The production launcher uses a current -> versioned-release symlink.
+test("relay starts when launched through a managed-release symlink", async () => {
+  const { mkdtemp, copyFile, symlink, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { spawn } = await import("node:child_process");
+  const { setTimeout: delay } = await import("node:timers/promises");
+  const { createServer } = await import("node:net");
+  const probe = createServer();
+  await new Promise((r) => probe.listen(0, "127.0.0.1", r));
+  const port = probe.address().port;
+  await new Promise((r) => probe.close(r));
+  const directory = await mkdtemp(join(tmpdir(), "ghost-relay-"));
+  let child;
+  try {
+    await copyFile(
+      new URL("../server/rpc.mjs", import.meta.url),
+      join(directory, "release.mjs"),
+    );
+    await symlink(
+      join(directory, "release.mjs"),
+      join(directory, "current.mjs"),
+    );
+    child = spawn(process.execPath, [join(directory, "current.mjs")], {
+      env: { ...process.env, GHOST_RPC_PORT: String(port) },
+      stdio: "ignore",
+    });
+    let result;
+    for (let i = 0; i < 50; i++) {
+      try {
+        result = await (
+          await fetch("http://127.0.0.1:" + port + "/health")
+        ).json();
+        break;
+      } catch {}
+      await delay(50);
+    }
+    assert.equal(result?.signer, false);
+    assert.equal(child.exitCode, null);
+  } finally {
+    child?.kill("SIGTERM");
+    await rm(directory, { recursive: true, force: true });
+  }
+});
