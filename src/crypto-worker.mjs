@@ -1,0 +1,125 @@
+import {
+  identity,
+  publicIdentity,
+  generateOutput,
+  scanOutput,
+  signPlan,
+  destroy,
+} from "./stealth.mjs";
+import { seal, unseal } from "./vault.mjs";
+import { bytesToHex, hexToBytes } from "viem";
+import { makePlan, planSummary } from "./frames.mjs";
+let owner = null,
+  outputs = [],
+  signatures = 0,
+  prepared = null;
+self.onmessage = async ({ data: { id, action, args = {} } }) => {
+  try {
+    let result;
+    if (action === "create") {
+      const next = await identity(undefined, args.mode);
+      destroy(owner);
+      owner = next;
+      outputs = [];
+      prepared = null;
+      signatures = 0;
+      result = publicIdentity(owner);
+    } else if (action === "clear") {
+      destroy(owner);
+      owner = null;
+      outputs = [];
+      prepared = null;
+      result = true;
+    } else if (action === "generate") {
+      if (outputs.length >= 100)
+        throw Error("Research session output limit reached.");
+      const output = generateOutput(args.meta || owner?.meta);
+      outputs.push(output.envelope);
+      result = output;
+    } else if (action === "scan") {
+      if (!owner) throw Error("Create or restore a research identity first.");
+      result = scanOutput(owner, args.envelope);
+      if (
+        result &&
+        !outputs.some(
+          (x) =>
+            x.stealthAddress.toLowerCase() === result.address.toLowerCase(),
+        )
+      )
+        outputs.push(result.envelope);
+    } else if (action === "backup") {
+      if (!owner) throw Error("No research identity to back up.");
+      result = await seal(
+        {
+          schema: "ghost/research-identity/v1",
+          seed: bytesToHex(owner.seed),
+          mode: owner.mode,
+          outputs,
+          signatures,
+        },
+        args.password,
+      );
+    } else if (action === "restore") {
+      const v = await unseal(args.envelope, args.password);
+      if (
+        v.schema !== "ghost/research-identity/v1" ||
+        !/^0x[0-9a-f]{64}$/i.test(v.seed) ||
+        !Array.isArray(v.outputs) ||
+        v.outputs.length > 100 ||
+        !Number.isSafeInteger(v.signatures) ||
+        v.signatures < 0 ||
+        v.signatures >= 100
+      )
+        throw Error("Invalid research identity in backup.");
+      const seed = hexToBytes(v.seed);
+      let next;
+      try {
+        next = await identity(seed, v.mode);
+      } finally {
+        seed.fill(0);
+        v.seed = "";
+      }
+      const found = v.outputs.map((e) => scanOutput(next, e)).filter(Boolean);
+      destroy(owner);
+      owner = next;
+      outputs = found.map((x) => x.envelope);
+      signatures = v.signatures;
+      prepared = null;
+      result = { identity: publicIdentity(owner), outputs: found };
+    } else if (action === "prepare") {
+      if (!owner)
+        throw Error("Create or restore the recipient identity first.");
+      if (signatures >= 100)
+        throw Error(
+          "GHOST research session signing limit reached. Use a fresh identity.",
+        );
+      const output = scanOutput(owner, args.envelope);
+      if (!output)
+        throw Error("The selected output does not belong to this identity.");
+      const tx = makePlan(output, args.options);
+      signatures++;
+      prepared = await signPlan(owner, output, tx);
+      result = {
+        summary: planSummary(tx),
+        hash: prepared.hash,
+        tx: prepared.tx,
+        localVerified: prepared.localVerified,
+        signatureBytes: prepared.signatureBytes,
+      };
+    } else if (action === "signed") {
+      if (!prepared || args.hash !== prepared.hash)
+        throw Error("Prepared spend is no longer available.");
+      result = { raw: prepared.raw, hash: prepared.hash };
+      prepared = null;
+    } else if (action === "invalidate") {
+      prepared = null;
+      result = true;
+    } else throw Error("Unknown cryptographic operation.");
+    self.postMessage({ id, result });
+  } catch (error) {
+    self.postMessage({
+      id,
+      error: error.message || "Cryptographic operation failed.",
+    });
+  }
+};
