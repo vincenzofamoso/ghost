@@ -115,7 +115,8 @@ export function makePlan(
     );
   const frames = [proof(LEAN, output.claimKey, 5682, 21300)];
   if (output.mode === 2)
-    frames.push(proof(SECP, padHex(output.ecAddress, { size: 32 }), 65, 3000));
+    // Native verification costs 3,000 gas after the 100-gas warm entry charge.
+    frames.push(proof(SECP, padHex(output.ecAddress, { size: 32 }), 65, 3100));
   if (!deployed)
     frames.push(
       frame(
