@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
 const proxy = {
   "/rpc": {
     target: "https://rpc.hegota-devnet-0.ethpandaops.io",
@@ -12,5 +13,14 @@ export default defineConfig({
   server: { host: "127.0.0.1", port: 19041, strictPort: true, proxy },
   preview: { host: "127.0.0.1", port: 19042, strictPort: true, proxy },
   worker: { format: "es" },
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    rollupOptions: {
+      input: {
+        index: fileURLToPath(new URL("./index.html", import.meta.url)),
+        lab: fileURLToPath(new URL("./lab.html", import.meta.url)),
+        docs: fileURLToPath(new URL("./docs.html", import.meta.url)),
+      },
+    },
+  },
 });

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "node --test test/*.test.mjs",
     "test:browser": "node scripts/browser.mjs",
-    "probe": "node scripts/probe.mjs"
+    "probe": "node scripts/probe.mjs",
+    "test:site": "node scripts/site-browser.mjs"
   },
   "repository": {
     "type": "git",

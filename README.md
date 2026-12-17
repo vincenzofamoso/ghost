@@ -13,10 +13,17 @@ npm ci --ignore-scripts
 npm test
 npm run dev
 npm run test:browser
+npm run test:site
 npm run build
 ```
 
 The development server binds `127.0.0.1:19041`; the production preview command uses port 19042. All test chains use isolated random loopback ports. `npm run probe` performs read-only devnet checks and a state-overridden simulation attempt; it never broadcasts.
+
+## Website and lab
+
+The public entry page is `index.html`: a project overview, interactive payment lifecycle, technology explanation, measured evidence and research boundaries. `docs.html` is a searchable technical guide with primary sources, reproducible commands and privacy details. `lab.html` retains the working identity, receiving and spending workspace. All three are built by Vite, with relative assets for the existing `/ghost/` hosting path.
+
+The overview and guide load no cryptographic worker, connect no wallet and make no RPC requests. Their navigation and content remain accessible without JavaScript. The lab's RPC resolves to the same bounded relay path as before. Site checks cover mobile/desktop layouts, lifecycle keyboard controls, guide search, copy, links, no-JavaScript content and experiment consistency; the separate lab browser suite covers real cryptography with simulated transaction outcomes.
 
 ## Included
 
