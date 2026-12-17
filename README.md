@@ -25,6 +25,7 @@ The development server binds `127.0.0.1:19041`; the production preview command u
 - PQ-only and AND hybrid frame plans with real leanSPHINCS signing/verification in a browser worker.
 - Installed-wallet test funding, optional experimental ERC-5564 announcements, bounded discovery scans and explicit balance checks.
 - Encrypted research backups; no browser storage, telemetry or server key custody.
+- A same-origin, method-limited devnet relay with no keys, needed because the public RPC omits browser CORS headers.
 - One-shot type-6 spend attempts, explicit research consent, local hash calculation and frame-level receipt interpretation.
 - Scope-aware evidence, primary source links and recorded capability failures.
 

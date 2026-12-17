@@ -48,7 +48,11 @@ try {
   const p = await context.newPage();
   p.on("pageerror", (e) => errors.push(e.message));
   p.on("response", (r) => {
-    if (r.status() >= 400 && !r.url().includes("rpc.hegota"))
+    if (
+      r.status() >= 400 &&
+      !r.url().includes("rpc.hegota") &&
+      r.url() !== new URL("rpc", base).href
+    )
       failed.push(r.url());
   });
   p.on("dialog", (d) => d.accept());
@@ -64,7 +68,7 @@ try {
   await p.route("https://rpc.hegota-devnet-0.ethpandaops.io/**", (route) =>
     route.continue(),
   );
-  await p.route("https://rpc.hegota-devnet-0.ethpandaops.io", async (route) => {
+  await p.route(new URL("rpc", base).href, async (route) => {
     const q = route.request().postDataJSON();
     networkCalls.push(q);
     let result;
