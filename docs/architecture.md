@@ -9,6 +9,8 @@ GHOST implements a browser-held disposable recipient, hybrid stealth discovery a
 - [EIP-8141](https://eips.ethereum.org/EIPS/eip-8141) and the Hegotá devnet-0 RPC transaction format. The published proof fixture authenticates the exact signature hash and identifying transaction hash used here.
 - `@hypertree/core` 0.2.0, JSR revision 11, pinned tarball plus lockfile integrity. Its 36-byte key / 5,646-byte signature format verifies the published Hegotá proof. The package pins lean-sphincs `1758c48e152ca22317b8e680242301505db44a19`; EIP-8141 names `e03316dff00781c6e11a9ddaba15d3f6b63a87d5`. A byte-for-byte proof verification is tested rather than assuming compatibility from a package name. Do not silently upgrade to the new 40-byte profile.
 
+The frame encoder targets the older Hegotá hashed-key claim layout authenticated by the published transaction fixture. It is not the length-prefixed raw-key claim layout in [EIP-8141 revision 17e5043](https://github.com/ethereum/EIPs/blob/17e50434e1fa956e166e6904da52d7d704b8ed87/EIPS/eip-8141.md#proof-frames). Local verification of that historical vector does not establish acceptance of a new plan by every current devnet client. Updating profiles requires matching account claim semantics and fresh execution evidence, not only changing the proof bytes.
+
 The draft leaves `SCHEME_ID` and `ACCOUNT_INITCODE_PREFIX` TBD. GHOST does not claim either is standardized. Its scheme ID is `uint256(keccak256("GHOST/PQSAB/research/v1"))`, not scheme 3. It uses ERC-8441's scheme-3 hybrid discovery building blocks under this experimental announcement ID.
 
 Recipient base keys use `deriveKeys(master32)` from `erc8441-ts`. The leanSPHINCS seed is `keccak256(UTF8("GHOST/research/lean-key/v1") || master32)`. This is GHOST's research derivation label, not a claim of compliance with the companion draft key hierarchy. The public meta-address is the base 1,250 bytes followed by verifier (20), claim key (32) and mode (1), total 1,303 bytes.
@@ -36,6 +38,8 @@ The self-paid layout is leanSPHINCS PROOF, optional EC PROOF, DEFAULT factory de
 Requested first-spend budgets: PQ proof 21,300 execution; optional EC proof 3,000; deploy 65,000 execution / 500,000 state; verify 10,000 execution; sender 50,000 execution / 250,000 state. These are caps for an experiment, not measured gas. The deploy validation state budget and the 100,000 verification cap still need actual client inclusion evidence. The default maximum total fee is 0.002 test ETH, capped at 0.005; native transfer and funding are capped at 0.01 test ETH each.
 
 The UI does a fresh chain, nonce, balance, factory and account-code check, signs and verifies locally, then permits an optional RPC simulation and an explicitly consented submission. No ECDSA-spending fallback, auto-retry or background polling exists. The HTTP 406 simulation result is retained in `public/data/devnet-probe.json`; it establishes no successful execution. Pending/uncertain attempts block another plan. Receipts must match the local hash and expected frame count; every frame must succeed. Top-level status does not establish success or failure. Inclusion is not finality.
+
+Simulation evidence must contain exactly the requested block/call and a result for every planned frame. Missing, extra or malformed frame results cannot establish success. A complete successful simulation is labeled simulated, never included, and does not submit a transaction. Changing spend inputs clears the simulation display and discards any delayed response for the previous plan.
 
 ## Keys and backups
 

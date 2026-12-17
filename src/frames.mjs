@@ -202,7 +202,9 @@ export function assessReceipt(receipt, expected, expectedFrames) {
       state: "unknown",
       text: "Frame receipt count does not match the reviewed transaction.",
     };
-  if (frames.some((f) => !["0x0", "0x1", "0x2"].includes(f.status)))
+  if (frames.some((f) =>
+    !f || typeof f !== "object" || !["0x0", "0x1", "0x2"].includes(f.status)
+  ))
     return { state: "unknown", text: "Unrecognized frame status." };
   const success = frames.every((f) => f.status === "0x1");
   return {
