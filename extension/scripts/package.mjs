@@ -72,9 +72,20 @@ const manifest = {
   },
 };
 await writeFile("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
-const revision = execFileSync("git", ["rev-parse", "HEAD"], {
-  encoding: "utf8",
-}).trim();
+let revision;
+try {
+  revision = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
+  }).trim();
+} catch {
+  // Source archives have no .git directory; preserve their recorded revision.
+  revision = JSON.parse(
+    await readFile("../SOURCE-MANIFEST.json", "utf8"),
+  ).revision;
+}
+if (!/^[0-9a-f]{40}$/.test(revision))
+  throw Error("A valid source revision is required for release provenance");
 for (const name of ["LICENSE", "NOTICE"])
   await writeFile("dist/" + name, await readFile(name));
 await writeFile(
