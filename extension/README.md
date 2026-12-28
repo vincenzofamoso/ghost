@@ -1,0 +1,49 @@
+# GHOST: Hegota Stealth Wallet
+
+A Chrome/Brave extension with an encrypted local vault, its own Hegota funding account, stealth receiving accounts and explicit website approvals. It uses the existing GHOST frame-signing core and includes its WebAssembly locally.
+
+The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap proposal](https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803). Its spend-time disclosure is part of that design: spending reveals the claim key and links the spent output to the published receiving identity. [Proposal scope and coverage](docs/proposal-scope.md) records the implemented paths and remaining work.
+
+## Install
+
+1. Download `ghost-wallet-extension-0.2.1.zip` from this repository's [releases](../../releases). Repository access is required.
+2. Extract the ZIP. Keep the extracted `ghost-wallet-extension` folder in a stable location.
+3. Open `chrome://extensions` in Chrome, or `brave://extensions` in Brave.
+4. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`.
+5. Pin **GHOST: Hegota Stealth Wallet** to the toolbar and open it.
+
+The unpacked package is installable now. It is not a Chrome Web Store listing. Updates require downloading the new package and reloading the extension; back up your wallet first. Do not remove and reinstall without a backup, because removing an extension deletes its local storage. Keep the same install path when replacing an unpacked build.
+
+## First use
+
+- Create a wallet with a password of at least 12 characters, import a BIP-39 recovery phrase, or restore an encrypted GHOST **extension** backup.
+- Download your encrypted backup and reveal/save your recovery phrase before adding funds. The encrypted backup also preserves receiving envelopes and transaction history.
+- The **funding account** holds native ETH and signs ordinary website requests. The fixed network is **Hegota, chain ID 705632405**. It does not handle Ethereum mainnet assets.
+- Choose **Get test ETH** to open the official ethPandaOps faucet with your funding address prefilled. Follow its browser-mining and claim instructions, then return and check your funding balance. GHOST opens the faucet in a separate tab; it does not mine or claim in the wallet.
+- **Learn** opens a six-step visual guide: faucet, fresh receiving address, public funding, local discovery, approved spend and receipt verification. It uses your selected receiving account, saved history and balances you request. Reading the guide sends no transactions. See [the illustrated walkthrough](docs/stealth-walkthrough.md).
+- Choose **New receiving address** to create an owned stealth account. **Fund** prepares a transfer from the funding account; **Spend** prepares the GHOST frame transaction from that receiving account. All sends require review and approval.
+- Share your stealth receiving identity with a compatible GHOST sender. Import its payment envelope, or use **Discover payments** for recent published announcements. Preserve envelopes in fresh backups.
+- Practice funding from your own account creates a public on-chain link to that receiving address. Stealth receiving is not a mixer: senders, amounts and withdrawals remain visible. The guide distinguishes public transfers from local ownership matching.
+- Connected websites must request permission before seeing the funding address. Review each transaction or signature in the extension approval tab. Disconnect sites from the wallet dashboard.
+- Use **History → Check transaction inclusion** to reconcile saved submissions. Unknown outcomes are not automatically retried. Balances and history refresh only when requested.
+- The wallet locks after five minutes without wallet activity and on browser restart. Closing the popup keeps the unlocked session until that deadline. Use **Lock** to end it immediately.
+
+The native transfer limit is **0.01 ETH**, with a **0.005 ETH** maximum fee budget. The funding account uses conventional Ethereum signatures; GHOST stealth accounts use the pinned GHOST signing flow. Read [security and recovery](docs/security.md) before funding, including phrase-only recovery limits and the independent-audit status.
+
+## Develop and verify
+
+Requires Node.js 22+, npm and Chromium for the browser checks. Python 3 packages the release ZIP. Local transfer checks additionally require `anvil` on `PATH` (or `ANVIL_BIN`).
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run format:check
+npm run build
+npx playwright install chromium
+npm run test:browser
+npm run test:transfers
+```
+
+`dist/` contains the unpacked production extension. `artifacts/` contains its ZIP, `SHA256SUMS` and local browser results. Browser tests use a publicly known fixture phrase, never a funded wallet. The transfer suite patches a **separate** extension copy to a loopback-only Anvil chain. It does not modify the release ZIP or broadcast to Hegota. Never use fixture accounts for funds.
+
+Architecture and upstream provenance are documented in [docs/architecture.md](docs/architecture.md). No signing credentials, RPC API keys or application server are required to build or install the extension.

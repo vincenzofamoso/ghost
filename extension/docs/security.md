@@ -1,0 +1,36 @@
+# Wallet security and recovery
+
+GHOST is a local, self-custodial wallet. The funding account is an ordinary secp256k1 Ethereum account. Stealth accounts use the existing GHOST account and frame implementation, pinned in [the architecture notes](architecture.md). Connecting a website exposes only the funding account, after approval. The extension supports Hegota chain **705632405**; it does not switch to Ethereum mainnet or accept website-supplied RPC endpoints.
+
+The [original bootstrap proposal](https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803) explicitly discloses spend-time linkability. Spending reveals the claim key and links the spent output to a known public receiving identity and other outputs spent under that key, even when the destination is fresh. Self-funding may expose a link earlier. See [product scope](proposal-scope.md).
+
+## Keys and backups
+
+- A 24-word BIP-39 phrase is generated using the browser's cryptographic random source. Import accepts valid English BIP-39 phrases. The funding account is `m/44'/60'/0'/0/0`; index 1 supplies the GHOST identity seed. The index-1 key is a derivation input, not an additional spending account in the interface.
+- The password encrypts the vault using the existing AES-256-GCM/PBKDF2-SHA256 format, with 260,000 iterations and fresh salt and IV on every save. Only the encrypted envelope and public website permissions are stored in Chrome local storage. Chrome sync storage is not used.
+- Unlocked keys stay in a dedicated worker owned by an offscreen extension document. Closing the popup preserves that document; explicit lock, inactivity or browser restart removes the unlocked session. Service-worker suspension does not move keys into persistent storage.
+- JavaScript and browser memory are not hardware-backed secret storage. Existing native key objects are freed and mutable key buffers cleared on lock; the browser controls garbage collection of immutable strings.
+- Save the encrypted backup after generating receiving addresses or signing. It includes recovery phrase, receiving envelopes, signing usage and transaction history. Keep the password separately. Anyone who obtains a decrypted phrase controls the accounts.
+- A phrase alone restores the same funding account and stealth identity. It does **not** recreate random, unpublished payment envelopes or restore the signing-usage journal. Restore the latest encrypted backup when possible. Announcement discovery covers the latest 2,048 blocks; it is not a full historical indexer.
+- Extension backups use a distinct authenticated payload schema. The website wallet's older identity-only backup is not an extension backup. It cannot be imported as a replacement for the extension's phrase-based funding wallet.
+- Reset requires the existing password. It deletes this device's wallet and permissions, not blockchain assets. Downloading a backup does not prove that a user safely retained it.
+
+## Website approvals
+
+The provider implements a restricted EIP-1193 interface and EIP-6963 discovery. It coexists with another injected wallet. Only top-level HTTP(S) pages receive the provider. Chrome's sender URL determines the permission origin; page-supplied origins are ignored. The content script cannot invoke vault commands or read extension storage. Browser permissions are limited to storage, offscreen signing, a fixed RPC host and provider injection.
+
+Connection is per origin and funding account. Each transaction, personal message and typed-data signature requires its own expiring extension approval. Transactions show destination, amount, calldata and maximum fee. Recognized token approvals and transfers show raw token units; token metadata and a contract's behavior are not certified by this display. Typed data and message signatures can authorize off-chain actions or asset permissions: read them before approving.
+
+The wallet refuses raw hash signing, raw-transaction signing and broadcasting from websites, unsupported transaction fields, alternate chains, state overrides and arbitrary RPC endpoints. Native transfers are capped at 0.01 ETH and fee budgets at 0.005 ETH. Stealth reviews contain unsigned plans. Only an explicit approval signs and preflights the plan, and its hash is saved before signed data reaches RPC preflight or broadcast. Preparing or cancelling a review consumes no signing slot. Approved signing attempts use the existing conservative limit of 100 signatures per persisted wallet; a failed preflight still consumes a slot. Restoring stale data or using the same identity elsewhere cannot be prevented by a local vault counter.
+
+## Submission recovery
+
+A reviewed transaction is single use, expires after two minutes and is checked again for nonce and balance changes. Its locally calculated hash is encrypted into history **before** broadcast. Every broadcast error is treated as an unknown outcome, including structured errors such as “already known.” There is no automatic retry. A pending sender remains blocked from another submission until reconciliation observes its receipt. This favors avoiding accidental duplicate payments over availability; unresolved transactions may require investigation by hash.
+
+Funding receipts are checked against their canonical block. Stealth payments additionally require the existing frame-count, account-code and native-transfer evidence. Receipt inclusion does not establish finality. RPC responses remain a trust boundary; there is no light client in this extension. No telemetry, remote JavaScript, server-held signing key or third-party analytics is included.
+
+## Verification scope
+
+The automated suite covers encrypted persistence and recovery, origin permissions, isolated-worker lifecycle, approval expiry, conventional signatures, local EVM transfers and the existing GHOST frame fixtures. Live Hegota verification is read-only. It does not establish a live funded stealth round trip for this extension. This release has not received an independent security audit or Chrome Web Store review.
+
+Platform references: [Chrome offscreen documents](https://developer.chrome.com/docs/extensions/reference/api/offscreen), [extension CSP](https://developer.chrome.com/docs/extensions/reference/manifest/content-security-policy), [EIP-1193](https://eips.ethereum.org/EIPS/eip-1193), [EIP-6963](https://eips.ethereum.org/EIPS/eip-6963).
