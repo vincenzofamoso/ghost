@@ -90,6 +90,13 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
     "cancel",
     "approve",
     "reconcile",
+    "railgunStatus",
+    "railgunConnect",
+    "railgunSync",
+    "railgunPrepare",
+    "railgunApprove",
+    "railgunCancel",
+    "railgunReconcile",
   ];
   if (!allowed.includes(m.action)) {
     reply({ ok: false, error: { message: "Unsupported wallet action" } });

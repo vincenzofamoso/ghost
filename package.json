@@ -14,7 +14,8 @@
     "build:extension": "npm --prefix extension run build",
     "test:extension": "npm --prefix extension test",
     "test:extension:browser": "npm --prefix extension run test:browser",
-    "test:extension:transfers": "npm --prefix extension run test:transfers"
+    "test:extension:transfers": "npm --prefix extension run test:transfers",
+    "test:extension:railgun": "npm --prefix extension run test:railgun"
   },
   "repository": {
     "type": "git",

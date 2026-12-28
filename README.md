@@ -10,7 +10,7 @@ Public repository: `vincenzofamoso/ghost`. No shared signer, production wallet k
 
 The Chrome/Brave extension lives in [extension/](extension/) alongside the website, web wallet and protocol code. Its encrypted local vault, funding account, stealth receiving, faucet, visual guide and website approval flow are maintained in this repository.
 
-**[Download the extension](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.2.1)** and follow the [installation and upgrade instructions](extension/README.md#install). Source, tests and packaging are public; no repository invitation is needed.
+**[Download the extension](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.3.0)** and follow the [installation and upgrade instructions](extension/README.md#install). Source, tests and packaging are public; no repository invitation is needed.
 
 To build it from the repository root:
 
@@ -19,6 +19,7 @@ npm ci --prefix extension --ignore-scripts
 npm run test:extension
 npm run build:extension
 npm run test:extension:browser
+npm run test:extension:railgun
 npm run test:extension:transfers
 ```
 

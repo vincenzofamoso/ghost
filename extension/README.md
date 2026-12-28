@@ -8,7 +8,7 @@ The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap
 
 ## Install
 
-1. Download `ghost-wallet-extension-0.2.1.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.2.1).
+1. Download `ghost-wallet-extension-0.3.0.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.3.0).
 2. Extract the ZIP. Keep the extracted `ghost-wallet-extension` folder in a stable location.
 3. Open `chrome://extensions` in Chrome, or `brave://extensions` in Brave.
 4. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`.
@@ -16,7 +16,7 @@ The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap
 
 The unpacked package is installable now. It is not a Chrome Web Store listing. Updates require downloading the new package and reloading the extension; back up your wallet first. Do not remove and reinstall without a backup, because removing an extension deletes its local storage. Keep the same install path when replacing an unpacked build.
 
-Moving the source into this repository does not change the wallet format or extension version. Existing users should replace the contents of their existing unpacked folder and click **Reload**, preserving the same path. Building into a different folder and installing it separately creates a separate extension installation.
+The RAILGUN update preserves the existing vault schema, funding account derivation and GHOST receiving accounts. Existing users should replace the contents of their existing unpacked folder and click **Reload**, preserving the same path. Building into a different folder and installing it separately creates a separate extension installation.
 
 ## First use
 
@@ -34,6 +34,12 @@ Moving the source into this repository does not change the wallet format or exte
 
 The native transfer limit is **0.01 ETH**, with a **0.005 ETH** maximum fee budget. The funding account uses conventional Ethereum signatures; GHOST stealth accounts use the pinned GHOST signing flow. Read [security and recovery](docs/security.md) before funding, including phrase-only recovery limits and the independent-audit status.
 
+## Private funding with RAILGUN
+
+The **RAILGUN** screen includes a six-step funding map and the integration for native shielding, private balances and broadcaster-submitted withdrawals to an owned receiving account. It keeps the original GHOST spending flow. Transfers remain disabled until a reviewed deployment profile for the active wallet network is published; no mainnet activation date or live private-funding round trip is claimed. See the [integration and activation guide](docs/railgun.md).
+
+The module uses the existing encrypted vault for its recovery metadata and additionally encrypts indexed note values. It does not share signing keys with a server. Read the integration guide for its RPC, POI, Waku and proof-artifact behavior when a network is activated.
+
 ## Develop and verify
 
 Requires Node.js 22+, npm and Chromium for the browser checks. Python 3 packages the release ZIP. Local transfer checks additionally require `anvil` on `PATH` (or `ANVIL_BIN`).
@@ -47,6 +53,7 @@ npm run format:check
 npm run build
 npx playwright install chromium
 npm run test:browser
+npm run test:railgun
 npm run test:transfers
 ```
 

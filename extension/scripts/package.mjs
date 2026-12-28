@@ -1,7 +1,34 @@
 import { writeFile, mkdir, readFile, readdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-const rpc = "https://rpc.hegota-devnet-0.ethpandaops.io";
+import { RPC_URL as rpc, CHAIN_ID } from "../src/config.mjs";
+import {
+  RAILGUN_DEPLOYMENTS,
+  requireRailgunProfile,
+} from "../src/railgun-policy.mjs";
+const railgunOrigins = new Set();
+for (const p of RAILGUN_DEPLOYMENTS.filter((p) => p.enabled)) {
+  requireRailgunProfile(p.chainId);
+  if (p.chainId !== CHAIN_ID)
+    throw Error("RAILGUN activation must match the wallet network");
+  for (const endpoint of [
+    ...p.rpcUrls,
+    ...p.poiNodes,
+    ...p.artifactOrigins,
+    ...(p.sdkDataOrigins ?? []),
+  ])
+    railgunOrigins.add(new URL(endpoint).origin);
+  for (const peer of p.wakuPeers) {
+    const match = /^\/dns[46]\/([a-z0-9.-]+)\/tcp\/(\d+)\/wss(?:\/|$)/i.exec(
+      peer,
+    );
+    if (!match) throw Error("RAILGUN requires explicitly pinned WSS peers");
+    railgunOrigins.add(
+      "wss://" + match[1] + (match[2] === "443" ? "" : ":" + match[2]),
+    );
+  }
+}
+const httpsOrigins = [...railgunOrigins].filter((u) => u.startsWith("https:"));
 const { version } = JSON.parse(
   await readFile(new URL("../package.json", import.meta.url), "utf8"),
 );
@@ -16,7 +43,9 @@ const manifest = {
   minimum_chrome_version: "120",
   icons: { 128: "icon128.png" },
   permissions: ["storage", "offscreen"],
-  host_permissions: [rpc + "/*"],
+  host_permissions: [
+    ...new Set([rpc + "/*", ...httpsOrigins.map((u) => u + "/*")]),
+  ],
   background: { service_worker: "background.js", type: "module" },
   action: {
     default_popup: "wallet.html",
@@ -39,7 +68,7 @@ const manifest = {
     },
   ],
   content_security_policy: {
-    extension_pages: `script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' ${rpc}; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:;`,
+    extension_pages: `script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' ${rpc} ${[...railgunOrigins].join(" ")}; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:;`,
   },
 };
 await writeFile("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");

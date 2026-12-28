@@ -79,7 +79,9 @@ async function notify() {
   }
 }
 async function lock() {
-  if (await exists()) await host("lock");
+  // Terminating the document also terminates an in-flight proof worker. Do not
+  // wait behind its operation queue while the user is trying to lock the vault.
+  if (await exists()) await chrome.offscreen.closeDocument();
   for (const [id, p] of pending) {
     pending.delete(id);
     clearTimeout(p.timer);
@@ -267,6 +269,13 @@ async function ui(m) {
       "cancel",
       "approve",
       "reconcile",
+      "railgunStatus",
+      "railgunConnect",
+      "railgunSync",
+      "railgunPrepare",
+      "railgunApprove",
+      "railgunCancel",
+      "railgunReconcile",
     ].includes(a)
   )
     return host(a, args, a !== "summary");

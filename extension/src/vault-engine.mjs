@@ -37,6 +37,7 @@ import {
 import { normalizeTransaction, quantity, fail } from "./policy.mjs";
 import { CHAIN_ID, RPC_URL, REVIEW_MS, MAX_FEE } from "./config.mjs";
 import { frameSteps } from "./journey.mjs";
+import { RailgunController } from "./railgun-controller.mjs";
 
 const SCHEMA = "ghost/extension-wallet/v1";
 const announcerAbi = parseAbi([
@@ -56,6 +57,24 @@ export class VaultEngine {
     this.rpc = rpc;
     this.clock = clock;
     this.reviews = new Map();
+    this.railgunController = new RailgunController({
+      rpc: this.rpc,
+      clock: this.clock,
+      context: () => (this.locked() ? null : this.payload),
+      save: () => this.save(),
+      factory: async (options) =>
+        Reflect.get(
+          await import("./railgun-sdk.mjs"),
+          "createRailgunSession",
+        )(options),
+      prepareFunding: (tx) =>
+        this.prepareFunding(
+          { ...tx, value: toHex(tx.value) },
+          "RAILGUN shield",
+        ),
+      approveFunding: (id) => this.approve(id),
+      cancelFunding: (id) => this.cancel(id),
+    });
   }
   locked() {
     return !this.owner;
@@ -78,6 +97,10 @@ export class VaultEngine {
       payload.history.length > 100
     )
       fail("Unsupported or malformed wallet backup");
+    const backupChain = payload.chainId ?? 705632405;
+    if (backupChain !== CHAIN_ID)
+      fail("This backup belongs to a different wallet network");
+    payload.chainId = backupChain;
     for (const h of payload.history)
       if (
         !h ||
@@ -104,6 +127,40 @@ export class VaultEngine {
             !/^0x[0-9a-f]+$/i.test(h.runtime)))
       )
         fail("Invalid transaction journal in backup");
+    if (payload.railgun) {
+      const r = payload.railgun;
+      if (
+        !/^[0-9a-f]{64}$/i.test(r.encryptionKey ?? "") ||
+        typeof r.walletID !== "string" ||
+        r.walletID.length > 256 ||
+        !/^0zk[0-9a-z]{30,200}$/i.test(r.address ?? "") ||
+        !Array.isArray(r.history) ||
+        r.history.length > 100
+      )
+        fail("Invalid private balance backup");
+      for (const h of r.history) {
+        if (
+          !h ||
+          typeof h.id !== "string" ||
+          !["shield", "unshield"].includes(h.kind) ||
+          ![
+            "proving",
+            "submitting",
+            "submitted",
+            "unknown",
+            "included",
+            "failed",
+          ].includes(h.state) ||
+          !/^\d{1,30}$/.test(h.amount) ||
+          !/^\d{1,30}$/.test(h.fee) ||
+          (h.hash !== null && !/^0x[0-9a-f]{64}$/i.test(h.hash)) ||
+          (h.kind === "unshield" && !isAddress(h.destination))
+        )
+          fail("Invalid private balance history");
+        if (h.state === "proving") h.state = "failed";
+        if (h.state === "submitting") h.state = "unknown";
+      }
+    }
     const account = mnemonicToAccount(payload.mnemonic),
       child = mnemonicToAccount(payload.mnemonic, {
         addressIndex: 1,
@@ -138,6 +195,7 @@ export class VaultEngine {
       {
         schema: SCHEMA,
         accountVersion: ACCOUNT_VERSION,
+        chainId: CHAIN_ID,
         mnemonic: phrase,
         mode,
         outputs: [],
@@ -159,6 +217,7 @@ export class VaultEngine {
     return this.summary();
   }
   lock() {
+    this.railgunController.close().catch(() => {});
     destroy(this.owner);
     this.owner = null;
     this.account = null;
@@ -166,6 +225,33 @@ export class VaultEngine {
     this.password = null;
     this.reviews.clear();
     return true;
+  }
+  railgunStatus() {
+    return this.railgunController.status();
+  }
+  async railgunConnect() {
+    this.requireOpen();
+    return this.railgunController.connect();
+  }
+  async railgunSync() {
+    this.requireOpen();
+    return this.railgunController.sync();
+  }
+  async railgunPrepare(input) {
+    this.requireOpen();
+    return this.railgunController.prepare(input);
+  }
+  async railgunApprove(id) {
+    this.requireOpen();
+    return this.railgunController.approve(id);
+  }
+  railgunCancel(id) {
+    this.requireOpen();
+    return this.railgunController.cancel(id);
+  }
+  async railgunReconcile(id, hash) {
+    this.requireOpen();
+    return this.railgunController.reconcile(id, hash);
   }
   async save() {
     this.requireOpen();
@@ -557,6 +643,7 @@ export class VaultEngine {
       value: q.value,
       maxFee: q.maxFee,
       nonce: q.nonce,
+      reviewId: q.id,
       state: "submitting",
       createdAt: this.clock(),
       ...(q.kind === "stealth"
