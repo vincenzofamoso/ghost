@@ -1,7 +1,7 @@
 {
   "name": "ghost-stealth",
   "version": "0.1.0",
-  "description": "A research application for post-quantum stealth-address discovery, counterfactual account derivation and experimental devnet spend planning. This is not a production privacy wallet. Spent outputs in the bootstrap proposal become linkable to the recipient meta-address.",
+  "description": "GHOST: Hegota Stealth Wallet. Browser-based stealth-address discovery, one-time receiving accounts and post-quantum spending.",
   "main": "index.js",
   "scripts": {
     "dev": "vite",

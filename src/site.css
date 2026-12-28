@@ -170,6 +170,18 @@ code {
   width: 32px;
   height: 32px;
 }
+.wordmark-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1;
+}
+.wordmark-subtitle {
+  font-size: 0.63rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
 .site-nav {
   display: flex;
   align-items: center;
