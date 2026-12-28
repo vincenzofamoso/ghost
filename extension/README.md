@@ -2,17 +2,21 @@
 
 A Chrome/Brave extension with an encrypted local vault, its own Hegota funding account, stealth receiving accounts and explicit website approvals. It uses the existing GHOST frame-signing core and includes its WebAssembly locally.
 
+This is the extension package in the [public GHOST repository](https://github.com/vincenzofamoso/ghost). The website, web wallet and protocol implementation live at the repository root; extension development and releases are maintained here.
+
 The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap proposal](https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803). Its spend-time disclosure is part of that design: spending reveals the claim key and links the spent output to the published receiving identity. [Proposal scope and coverage](docs/proposal-scope.md) records the implemented paths and remaining work.
 
 ## Install
 
-1. Download `ghost-wallet-extension-0.2.1.zip` from this repository's [releases](../../releases). Repository access is required.
+1. Download `ghost-wallet-extension-0.2.1.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.2.1).
 2. Extract the ZIP. Keep the extracted `ghost-wallet-extension` folder in a stable location.
 3. Open `chrome://extensions` in Chrome, or `brave://extensions` in Brave.
 4. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`.
 5. Pin **GHOST: Hegota Stealth Wallet** to the toolbar and open it.
 
 The unpacked package is installable now. It is not a Chrome Web Store listing. Updates require downloading the new package and reloading the extension; back up your wallet first. Do not remove and reinstall without a backup, because removing an extension deletes its local storage. Keep the same install path when replacing an unpacked build.
+
+Moving the source into this repository does not change the wallet format or extension version. Existing users should replace the contents of their existing unpacked folder and click **Reload**, preserving the same path. Building into a different folder and installing it separately creates a separate extension installation.
 
 ## First use
 
@@ -35,6 +39,8 @@ The native transfer limit is **0.01 ETH**, with a **0.005 ETH** maximum fee budg
 Requires Node.js 22+, npm and Chromium for the browser checks. Python 3 packages the release ZIP. Local transfer checks additionally require `anvil` on `PATH` (or `ANVIL_BIN`).
 
 ```sh
+git clone https://github.com/vincenzofamoso/ghost.git
+cd ghost/extension
 npm ci --ignore-scripts
 npm test
 npm run format:check

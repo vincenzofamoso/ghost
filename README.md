@@ -6,6 +6,24 @@ The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap
 
 Public repository: `vincenzofamoso/ghost`. No shared signer, production wallet keys, mainnet operation or autonomous agent service.
 
+## Browser extension
+
+The Chrome/Brave extension lives in [extension/](extension/) alongside the website, web wallet and protocol code. Its encrypted local vault, funding account, stealth receiving, faucet, visual guide and website approval flow are maintained in this repository.
+
+**[Download the extension](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.2.1)** and follow the [installation and upgrade instructions](extension/README.md#install). Source, tests and packaging are public; no repository invitation is needed.
+
+To build it from the repository root:
+
+```sh
+npm ci --prefix extension --ignore-scripts
+npm run test:extension
+npm run build:extension
+npm run test:extension:browser
+npm run test:extension:transfers
+```
+
+The extension has its own lockfile and build output. Its unpacked build is `extension/dist/`; the ZIP and checksums are in `extension/artifacts/`. The existing root commands continue to build and test the website and web wallet. CI checks both applications, including isolated local-chain extension transfers.
+
 ## Run
 
 Node.js 22.13+ and Anvil v1.8.1 are required for the full test suite. Browser checks use system Chrome (`CHROME_BIN` can override it).
