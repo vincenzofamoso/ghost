@@ -47,6 +47,7 @@ export function requireRailgunProfile(
     p.activationBlock < 1 ||
     !hash.test(p.activationBlockHash) ||
     !hash.test(p.ghostAcceptanceTx) ||
+    ![4, 5].includes(p.ghostAcceptanceFrames) ||
     !Array.isArray(p.contracts) ||
     !["proxy", "relayAdapt", "wrappedNative", "ghostFactory"].every((role) =>
       p.contracts.some(
@@ -60,7 +61,12 @@ export function requireRailgunProfile(
     !Array.isArray(p.artifactOrigins) ||
     p.artifactOrigins.length === 0 ||
     !Array.isArray(p.wakuPeers) ||
-    p.wakuPeers.length === 0
+    p.wakuPeers.length === 0 ||
+    !Array.isArray(p.trustedFeeSigners) ||
+    p.trustedFeeSigners.length === 0 ||
+    p.trustedFeeSigners.some(
+      (a) => !/^0zk1[023456789acdefghjklmnpqrstuvwxyz]{30,180}$/.test(a),
+    )
   )
     throw Error("Incomplete RAILGUN activation manifest");
   for (const u of [...p.poiNodes, ...p.rpcUrls, ...p.artifactOrigins]) {
@@ -109,9 +115,19 @@ export async function verifyRailgunDeployment(profile, rpc) {
   if (
     receipt?.status !== "0x1" ||
     receipt?.type !== "0x6" ||
+    receipt.transactionHash?.toLowerCase() !==
+      profile.ghostAcceptanceTx.toLowerCase() ||
     !receipt.blockHash
   )
     throw Error("Verified GHOST frame acceptance transaction is required");
+  if (
+    !Array.isArray(receipt.frameReceipts) ||
+    receipt.frameReceipts.length !== profile.ghostAcceptanceFrames ||
+    receipt.frameReceipts.some((f) => f.status !== "0x1")
+  )
+    throw Error(
+      "GHOST acceptance transaction did not execute every required frame",
+    );
   const canonical = await rpc("eth_getBlockByNumber", [
     receipt.blockNumber,
     false,

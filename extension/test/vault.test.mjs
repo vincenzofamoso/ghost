@@ -252,3 +252,16 @@ test("malformed authenticated journals and foreign envelopes are rejected", asyn
   );
   h.engine.lock();
 });
+
+test("encrypted backups retain their network and reject a different chain before account recovery", async () => {
+  const first = harness();
+  await first.engine.create(PASSWORD, MNEMONIC);
+  const payload = await unseal(first.envelope, PASSWORD);
+  assert.equal(payload.chainId, 705632405);
+  payload.chainId = 1;
+  await assert.rejects(
+    first.engine.load(payload, PASSWORD),
+    /different wallet network/,
+  );
+  first.engine.lock();
+});

@@ -11,6 +11,9 @@ const engine = new VaultEngine({
 });
 let queue = Promise.resolve();
 self.onmessage = ({ data }) => {
+  // Stop an in-flight RAILGUN proof before it can proceed to submission. The
+  // ordinary lock operation still runs through the serialized vault queue.
+  if (data.action === "lock") engine.railgunController.close().catch(() => {});
   if (data.saved) {
     const p = saves.get(data.id);
     if (p) {
@@ -39,6 +42,13 @@ self.onmessage = ({ data }) => {
           "cancel",
           "approve",
           "reconcile",
+          "railgunStatus",
+          "railgunConnect",
+          "railgunSync",
+          "railgunPrepare",
+          "railgunApprove",
+          "railgunCancel",
+          "railgunReconcile",
         ].includes(action)
       )
         throw Error("Unknown vault operation");

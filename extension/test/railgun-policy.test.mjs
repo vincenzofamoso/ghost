@@ -20,12 +20,14 @@ export const profile = {
   activationBlock: 2,
   activationBlockHash: hash(2),
   ghostAcceptanceTx: hash(3),
+  ghostAcceptanceFrames: 4,
   contracts: ["proxy", "relayAdapt", "wrappedNative", "ghostFactory"].map(
     (role, i) => ({ role, address: address(i + 1), codeHash: keccak256(code) }),
   ),
   rpcUrls: ["https://rpc.example.com"],
   poiNodes: ["https://poi.example.com"],
   artifactOrigins: ["https://artifacts.example.com"],
+  trustedFeeSigners: ["0zk1" + "a".repeat(90)],
   wakuPeers: ["/dns4/waku.example.com/tcp/443/wss"],
 };
 function rpc(changes = {}) {
@@ -39,6 +41,7 @@ function rpc(changes = {}) {
           transactionHash: hash(3),
           status: "0x1",
           type: "0x6",
+          frameReceipts: Array.from({ length: 4 }, () => ({ status: "0x1" })),
           blockNumber: "0x2",
           blockHash: hash(2),
         },
@@ -161,4 +164,28 @@ test("populated SDK transactions are bounded to the reviewed relay and exact nat
       validateRailgunTransaction(tx, profile, { kind: "unshield", amount: 5n }),
     /unexpected/,
   );
+});
+
+test("top-level success cannot activate a network when a GHOST frame failed or was skipped", async () => {
+  for (const frameReceipts of [
+    undefined,
+    [{ status: "0x1" }],
+    Array.from({ length: 4 }, (_, i) => ({ status: i === 3 ? "0x0" : "0x1" })),
+  ])
+    await assert.rejects(
+      verifyRailgunDeployment(
+        profile,
+        rpc({
+          eth_getTransactionReceipt: () => ({
+            transactionHash: hash(3),
+            status: "0x1",
+            type: "0x6",
+            blockHash: hash(2),
+            blockNumber: "0x2",
+            frameReceipts,
+          }),
+        }),
+      ),
+      /every required frame/,
+    );
 });
