@@ -1,6 +1,6 @@
 {
   "name": "ghost-wallet-extension",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "GHOST: Hegota Stealth Wallet for Chrome and Brave",
@@ -11,7 +11,8 @@
     "test:transfers": "node scripts/transfers.mjs",
     "format:check": "prettier --check src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs",
     "format": "prettier --write src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs",
-    "test:railgun": "node scripts/railgun-browser.mjs"
+    "test:railgun": "node scripts/railgun-browser.mjs",
+    "railgun:readiness": "node scripts/railgun-readiness.mjs"
   },
   "dependencies": {
     "@hypertree/core": "https://npm.jsr.io/~/11/@jsr/hypertree__core/0.2.0.tgz",
