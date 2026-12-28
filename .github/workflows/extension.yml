@@ -1,0 +1,37 @@
+name: Verify GHOST extension
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: ghost-extension-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: extension
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.8.1
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+      - run: npm run format:check
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+      - run: npm run test:transfers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ghost-wallet-extension
+          path: |
+            extension/artifacts/ghost-wallet-extension-*.zip
+            extension/artifacts/SHA256SUMS

@@ -10,7 +10,11 @@
     "test": "node --test test/*.test.mjs",
     "test:browser": "node scripts/browser.mjs",
     "probe": "node scripts/probe.mjs",
-    "test:site": "node scripts/site-browser.mjs"
+    "test:site": "node scripts/site-browser.mjs",
+    "build:extension": "npm --prefix extension run build",
+    "test:extension": "npm --prefix extension test",
+    "test:extension:browser": "npm --prefix extension run test:browser",
+    "test:extension:transfers": "npm --prefix extension run test:transfers"
   },
   "repository": {
     "type": "git",
