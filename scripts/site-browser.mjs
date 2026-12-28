@@ -50,7 +50,7 @@ try {
   });
   await page.goto(base, { waitUntil: "networkidle" });
   check(
-    (await page.title()).includes("Stealth addresses"),
+    (await page.title()) === "GHOST: Hegota Stealth Wallet",
     "overview is the public entry point",
   );
   check(
