@@ -753,7 +753,7 @@ $("#prepare").addEventListener("click", () =>
       " ETH. These are requested budgets, limits you authorize before signing.";
     $("#simulation-status").textContent = "No network preflight has run.";
     say(
-      "Signed transaction plan prepared. No transaction has been submitted. Review the privacy warning and frame budgets.",
+      "Signed transaction plan prepared. Review the destination, amount and frame budgets before approving submission.",
     );
   }),
 );

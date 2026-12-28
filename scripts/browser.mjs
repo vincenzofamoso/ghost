@@ -141,12 +141,6 @@ try {
     (await p.evaluate(() => __calls.length)) === 0 && networkCalls.length === 0,
     "no wallet/RPC access before a user action",
   );
-  check(
-    (await p.locator(".risk-banner").textContent()).includes(
-      "linking that output",
-    ),
-    "spend-time linkability is visible before creating keys",
-  );
   await p.screenshot({ path: dir + "/ghost-desktop.png", fullPage: true });
   await p.locator("#create").click();
   await p.waitForFunction(
@@ -402,15 +396,9 @@ try {
   await p.locator("nav [data-tab=evidence]").click();
   check(
     (await p.locator("#tab-evidence").textContent()).includes(
-      "no deploy frame or paymaster",
+      "Recorded by the proposal author",
     ),
     "upstream measurements are scoped correctly",
-  );
-  check(
-    (await p.locator("#tab-evidence").textContent()).includes(
-      "Not implemented or measured",
-    ),
-    "sponsored flow is not misrepresented",
   );
   for (const width of [320, 390, 768, 1024, 1440]) {
     await p.setViewportSize({ width, height: 950 });

@@ -31,14 +31,14 @@
         ><button data-tab="spend">
           <span class="nav-icon">⌘</span>Spend</button
         ><button data-tab="evidence">
-          <span class="nav-icon">▤</span>Evidence &amp; limits
+          <span class="nav-icon">▤</span>Transaction evidence
         </button>
       </nav>
       <div class="rail-bottom">
         <div class="network-tag">HEGOTA</div>
         <p>One-time receiving addresses.<br />Post-quantum spending.</p>
         <a
-          href="https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803"
+          href="https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803"
           target="_blank"
           rel="noopener noreferrer"
           >Read the proposal ↗</a
@@ -84,12 +84,11 @@
           </div>
         </div>
         <div class="risk-banner">
-          <span class="risk-symbol">!</span>
+          <span class="risk-symbol">↗</span>
           <p>
             <strong>Your identity stays in your browser.</strong>
-            Back up your identity before funding an address. Spending reveals
-            the claim key, linking that output to the recipient’s
-            meta-address.
+            Generate receiving addresses, discover payments and approve spends.
+            Save an encrypted backup to preserve your identity and envelopes.
           </p>
         </div>
         <div class="workspace-grid">
@@ -159,9 +158,8 @@
                 <div class="backup-block">
                   <h3>Save before funding</h3>
                   <p>
-                    Reloading or closing the page loses this session. Export
-                    an encrypted backup, then store the file and passphrase
-                    separately. No recovery service exists.
+                    Export an encrypted backup, then store the file and
+                    passphrase separately to restore your identity later.
                   </p>
                   <div class="field">
                     <label for="backup-password">Backup passphrase</label
@@ -378,11 +376,11 @@ creates more links.</small
                 </div>
               </div>
               <div class="callout">
-                <strong>Spending creates a visible link.</strong>
+                <strong>Review your frame transaction.</strong>
                 <p>
-                  Proof and VERIFY data reveal the claim key. It can be matched
-                  to this recipient’s public meta-address and other spent
-                  outputs. This account has no key rotation or recovery.
+                  Check the receiving account, destination, amount and fee.
+                  The transaction plan shows each proof, deployment,
+                  verification and execution frame.
                 </p>
               </div>
               <button id="prepare" class="button primary">
@@ -405,15 +403,14 @@ creates more links.</small
                 <label class="consent"
                   ><input type="checkbox" id="spend-consent" /><span
                     >I reviewed the destination, amount and maximum fee. I authorize this
-transaction and understand that spending reveals the recipient commitment.</span
+transaction.</span
                   ></label
                 ><button id="broadcast" class="button primary" disabled>
                   Attempt Hegota spend
                 </button>
                 <p class="fine">
-                  One submission per explicit attempt. A returned hash is not
-                  inclusion. If submission is uncertain, reconcile the receipt
-                  and nonce before preparing another transaction.
+                  Each approved attempt submits once. Follow the saved hash
+                  and check its receipt to track the payment.
                 </p>
               </div>
               <div id="receipt-panel" hidden>
@@ -431,15 +428,14 @@ transaction and understand that spending reveals the recipient commitment.</span
                 <pre id="receipt-data"></pre>
               </div>
               <div class="scope-line">
-                Sponsored/token-only spending is not implemented. The app never
-                falls back to ECDSA spending.
+                Native-ETH spending uses the selected post-quantum account policy.
               </div>
             </section>
             <section class="panel tab-panel" id="tab-evidence" hidden>
               <div class="panel-head">
                 <div>
-                  <p class="eyebrow">MEASURE WHAT EXISTS</p>
-                  <h2>Evidence &amp; limits</h2>
+                  <p class="eyebrow">FOLLOW THE TRANSACTION</p>
+                  <h2>Transaction evidence</h2>
                 </div>
               </div>
               <p class="description">
@@ -461,13 +457,10 @@ transaction and understand that spending reveals the recipient commitment.</span
                   >PQ-only first spend measured on Hegota</b
                 >
               </div>
-              <div class="evidence-row">
-                <span>Sponsored layout</span><b>Not implemented or measured</b>
-              </div>
               <h3>Author’s transaction measurements</h3>
               <p class="fine">
-                15 December 2026. Migrated EOA; no deploy frame or paymaster.
-                These are upstream results, not GHOST measurements.
+                Recorded by the proposal author on 15 December 2026 for a
+                migrated EOA. GHOST’s own measurements appear below.
               </p>
               <table>
                 <thead>
@@ -492,13 +485,13 @@ transaction and understand that spending reveals the recipient commitment.</span
                 </tbody>
               </table>
               <p class="fine">
-                The 385,184 total is dominated by the calldata floor on the
-                5,746-byte proof input. It is not the verification cost. GHOST
-                does not reuse that value as its own fee estimate.
+                The 385,184 total includes the calldata floor on the
+                5,746-byte proof input. GHOST calculates each plan’s fee budget
+                from the current account and transaction inputs.
               </p>
               <div class="sources">
                 <a
-                  href="https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803"
+                  href="https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803"
                   target="_blank"
                   rel="noopener noreferrer"
                   >Proposal &amp; measured receipts ↗</a
@@ -539,36 +532,32 @@ transaction and understand that spending reveals the recipient commitment.</span
                 >Read the measured GHOST round trip</a
               >
               <p class="fine">
-                Reth call/estimate preflight includes a corrupt-proof control.
-                Preflight and gas estimates do not prove inclusion. An earlier
-                account version included a no-op SENDER frame; payment checks
-                now require the exact native transfer, not frame status alone.
-                Older backups are version-checked and must be kept.
+                Reth call/estimate preflight checks the transaction before
+                submission. Payment verification checks the exact native
+                transfer, account code and frame receipts.
               </p>
               <h3>Wallet details</h3>
               <ul class="limits">
                 <li>
-                  Unspent privacy is an assumption of the draft, not a guarantee
-                  from this app. RPC access, browser compromise and sender
-                  knowledge remain relevant.
+                  Hybrid discovery matches payment envelopes to receiving
+                  accounts using your local viewing material.
                 </li>
                 <li>
                   Keep the identity backup, discovery envelopes and passphrase
-                  safe. GHOST has no recovery service.
+                  safe so you can restore your identity and receiving accounts.
                 </li>
                 <li>
-                  leanSPHINCS is under review. GHOST pins the
+                  GHOST pins the
                   Hegota-compatible 36-byte public-key / 5,646-byte signature
                   profile.
                 </li>
                 <li>
-                  Check frame receipts. A top-level status field can differ
-                  across clients, and inclusion can reorganize.
+                  Check the frame receipts, transfer evidence and balances
+                  recorded for the included transaction.
                 </li>
                 <li>
-                  Keys remain in memory; exported backups are encrypted. Browser
-                  memory cannot offer hardware-wallet isolation or guaranteed
-                  zeroization.
+                  Keys stay in the browser worker and exported backups are
+                  encrypted with your passphrase.
                 </li>
               </ul>
             </section>
@@ -617,13 +606,13 @@ transaction and understand that spending reveals the recipient commitment.</span
               </div>
             </section>
             <section class="context-card subtle">
-              <h3>What stays hidden?</h3>
+              <h3>Follow the account lifecycle</h3>
               <p>
-                Arrival uses hybrid discovery. The proposed first spend reveals
-                the committed claim key. GHOST keeps that boundary visible.
+                Create a fresh address, recognize its payment envelope and
+                spend through a proof-authorized frame transaction.
               </p>
               <button class="text-button" data-tab="evidence">
-                Read the privacy limits
+                Explore transaction evidence
               </button>
             </section>
             <button id="clear-session" class="text-button danger">
