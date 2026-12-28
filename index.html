@@ -594,7 +594,7 @@
           </div>
           <div class="faq-list">
             <details>
-              <summary>Which network does GHOST use?</summary>
+              <summary>Which network does the GHOST wallet use?</summary>
               <p>
                 GHOST connects to Hegota, chain ID 705632405, for payment
                 discovery and frame-transaction spending. The wallet checks
@@ -628,11 +628,22 @@
               </p>
             </details>
             <details>
-              <summary>Is there a GHOST token or a deposit service?</summary>
+              <summary>Is there a GHOST token?</summary>
               <p>
-                GHOST has no token or deposit service. Keys stay in the
-                browser, and the RPC relay holds no signing keys. Keep your
-                encrypted backup and passphrase safe.
+                Yes. The GHOST token is live on Ethereum mainnet. Its official
+                contract is
+                <a href="https://etherscan.io/token/0xAe378623821742a916F78A8ADc32786dad954CeB"
+                  ><code>0xAe378623821742a916F78A8ADc32786dad954CeB</code></a
+                >. The token’s Ethereum network is separate from the wallet’s
+                Hegota payment and spending flow.
+              </p>
+            </details>
+            <details>
+              <summary>Does GHOST custody my funds or keys?</summary>
+              <p>
+                No. GHOST is a non-custodial wallet. Keys stay in your browser,
+                and the RPC relay holds no signing keys. Keep your encrypted
+                backup and passphrase safe.
               </p>
             </details>
           </div>
