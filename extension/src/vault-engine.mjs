@@ -40,6 +40,8 @@ import { frameSteps } from "./journey.mjs";
 import { RailgunController } from "./railgun-controller.mjs";
 
 const SCHEMA = "ghost/extension-wallet/v1";
+const SCAN_CHUNK = 2048n,
+  SCAN_CHUNKS_PER_CALL = 8;
 const announcerAbi = parseAbi([
   "event Announcement(uint256 indexed schemeId,address indexed stealthAddress,address indexed caller,bytes ephemeralPubKey,bytes metadata)",
 ]);
@@ -94,7 +96,9 @@ export class VaultEngine {
       payload.signatures < 0 ||
       payload.signatures > 100 ||
       !Array.isArray(payload.history) ||
-      payload.history.length > 100
+      payload.history.length > 100 ||
+      (payload.scanCursor !== undefined &&
+        !/^\d{1,15}$/.test(String(payload.scanCursor)))
     )
       fail("Unsupported or malformed wallet backup");
     const backupChain = payload.chainId ?? 705632405;
@@ -204,6 +208,13 @@ export class VaultEngine {
       },
       password,
     );
+    if (!mnemonic)
+      try {
+        // A freshly generated identity cannot have earlier payments.
+        this.payload.scanCursor = String(
+          BigInt(await this.rpc("eth_blockNumber")),
+        );
+      } catch {}
     try {
       await this.save();
     } catch (e) {
@@ -270,6 +281,7 @@ export class VaultEngine {
       })),
       history: this.payload.history.map(({ raw, ...x }) => x),
       signatures: this.payload.signatures,
+      scannedTo: this.payload.scanCursor ?? null,
     };
   }
   async reveal(password, envelope) {
@@ -305,54 +317,77 @@ export class VaultEngine {
     this.requireOpen();
     await assertDevnet(this.rpc);
     const head = BigInt(await this.rpc("eth_blockNumber"));
-    const logs = await this.rpc("eth_getLogs", [
-      {
-        address: ANNOUNCER,
-        fromBlock: toHex(head > 2047n ? head - 2047n : 0n),
-        toBlock: toHex(head),
-        topics: [
-          keccak256(
-            new TextEncoder().encode(
-              "Announcement(uint256,address,address,bytes,bytes)",
-            ),
-          ),
-          toHex(EXPERIMENTAL_SCHEME, { size: 32 }),
-        ],
-      },
-    ]);
-    if (!Array.isArray(logs) || logs.length > 1000)
-      fail("Announcement response is too large");
+    const cursor =
+      this.payload.scanCursor === undefined
+        ? -1n
+        : BigInt(this.payload.scanCursor);
+    // Resume after the last scanned block; imported or older wallets start at genesis.
+    let start = cursor + 1n > head + 1n ? head + 1n : cursor + 1n;
+    const from = start,
+      topic = keccak256(
+        new TextEncoder().encode(
+          "Announcement(uint256,address,address,bytes,bytes)",
+        ),
+      );
     let found = 0;
-    const previous = this.payload.outputs.slice();
-    for (const log of logs) {
-      try {
-        const { args } = decodeEventLog({ abi: announcerAbi, ...log });
-        const e = {
-          schema: "ghost/announcement/v1",
-          accountVersion: ACCOUNT_VERSION,
-          chainId: CHAIN_ID,
-          schemeId: String(args.schemeId),
-          stealthAddress: args.stealthAddress,
-          ephemeralPubKey: args.ephemeralPubKey,
-          metadata: args.metadata,
-        };
-        if (
-          scanOutput(this.owner, e) &&
-          !this.payload.outputs.some(
-            (x) => x.stealthAddress === e.stealthAddress,
-          ) &&
-          this.payload.outputs.length < 100
-        ) {
-          this.payload.outputs.push(e);
-          found++;
-        }
-      } catch {}
+    const previous = this.payload.outputs.slice(),
+      previousCursor = this.payload.scanCursor;
+    for (let i = 0; i < SCAN_CHUNKS_PER_CALL && start <= head; i++) {
+      const end =
+        start + SCAN_CHUNK - 1n > head ? head : start + SCAN_CHUNK - 1n;
+      const logs = await this.rpc("eth_getLogs", [
+        {
+          address: ANNOUNCER,
+          fromBlock: toHex(start),
+          toBlock: toHex(end),
+          topics: [topic, toHex(EXPERIMENTAL_SCHEME, { size: 32 })],
+        },
+      ]);
+      if (!Array.isArray(logs) || logs.length > 1000)
+        fail("Announcement response is too large");
+      for (const log of logs) {
+        try {
+          const { args } = decodeEventLog({ abi: announcerAbi, ...log });
+          const e = {
+            schema: "ghost/announcement/v1",
+            accountVersion: ACCOUNT_VERSION,
+            chainId: CHAIN_ID,
+            schemeId: String(args.schemeId),
+            stealthAddress: args.stealthAddress,
+            ephemeralPubKey: args.ephemeralPubKey,
+            metadata: args.metadata,
+          };
+          if (
+            scanOutput(this.owner, e) &&
+            !this.payload.outputs.some(
+              (x) => x.stealthAddress === e.stealthAddress,
+            ) &&
+            this.payload.outputs.length < 100
+          ) {
+            this.payload.outputs.push(e);
+            found++;
+          }
+        } catch {}
+      }
+      start = end + 1n;
     }
-    if (found) await this.saveOutputs(previous);
+    const scannedTo = start - 1n;
+    if (scannedTo !== cursor) {
+      this.payload.scanCursor = String(scannedTo);
+      try {
+        await this.save();
+      } catch (e) {
+        this.payload.outputs = previous;
+        this.payload.scanCursor = previousCursor;
+        throw e;
+      }
+    }
     return {
       found,
-      from: head > 2047n ? String(head - 2047n) : "0",
-      to: String(head),
+      from: String(from > scannedTo ? scannedTo : from),
+      to: String(scannedTo),
+      head: String(head),
+      done: start > head,
     };
   }
   async saveOutputs(previous) {

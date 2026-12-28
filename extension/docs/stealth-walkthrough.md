@@ -37,7 +37,7 @@ This practice transfer visibly links your funding account and the fresh address 
 
 ## 4. Recognize ownership
 
-The receiving wallet matches a payment envelope using local viewing material. Addresses generated in this wallet are already known. **Scan recent announcements** checks the latest 2,048 blocks for additional envelopes. **Import a payment envelope** covers envelopes delivered separately. Neither operation spends funds. A zero-new-payments scan does not erase accounts already known to the wallet; it also does not mean no older payments exist.
+The receiving wallet matches a payment envelope using local viewing material. Addresses generated in this wallet are already known. **Scan announcements** continues from the last scanned block in 2,048-block queries, so announcements older than the latest window are still found; a wallet created here starts at its creation block and an imported wallet starts at the first block of the network. **Import a payment envelope** covers envelopes delivered separately. Neither operation spends funds. A zero-new-payments scan does not erase accounts already known to the wallet; it also does not mean no older payments exist.
 
 ## 5. Approve the frame spend
 

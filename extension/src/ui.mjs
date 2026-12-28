@@ -121,6 +121,24 @@ function download(name, data) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
+const blockLabel = (n) => Number(n).toLocaleString("en-US");
+async function discover() {
+  let found = 0,
+    r;
+  do {
+    r = await api("scan");
+    found += r.found;
+    if (!r.done)
+      message(
+        `Scanning announcements: block ${blockLabel(r.to)} of ${blockLabel(r.head)}…`,
+      );
+  } while (!r.done);
+  lastScan = { ...r, found };
+  await refresh();
+  message(
+    `Found ${found} new payment(s). Scanned through block ${blockLabel(r.to)}.`,
+  );
+}
 async function refresh() {
   status = await api("status");
   await render();
@@ -620,17 +638,13 @@ function home() {
           },
           "primary",
         ),
-        button("Discover payments", async () => {
-          const r = await api("scan");
-          lastScan = r;
-          await refresh();
-          message(
-            `Found ${r.found} new payment(s). Scanned blocks ${r.from}–${r.to}.`,
-          );
-        }),
+        button("Discover payments", discover),
       ),
       text(
-        "Discovery scans the latest 2,048 blocks of published announcements. Keep encrypted backups for older or unpublished receiving envelopes.",
+        (w.scannedTo
+          ? `Scanned through block ${blockLabel(w.scannedTo)}. `
+          : "") +
+          "Each scan continues where the last one ended, so older announcements are not skipped. Keep encrypted backups for unpublished receiving envelopes.",
         "muted",
       ),
     ),
@@ -937,14 +951,7 @@ function learn() {
     }
     if (guideStep === 3) {
       panel.append(
-        button(
-          "Scan recent announcements",
-          async () => {
-            lastScan = await api("scan");
-            await refresh();
-          },
-          "primary",
-        ),
+        button("Scan announcements", discover, "primary"),
         button("Import a payment envelope", () => {
           screen = "home";
           render();
@@ -953,12 +960,12 @@ function learn() {
       if (lastScan)
         panel.append(
           text(
-            `Latest scan found ${lastScan.found} new payment(s), in blocks ${lastScan.from}–${lastScan.to}.`,
+            `Latest scan found ${lastScan.found} new payment(s), through block ${blockLabel(lastScan.to)}.`,
           ),
         );
       panel.append(
         text(
-          "The scan covers the latest 2,048 blocks. Older or unpublished payments need their saved envelope. Keep fresh encrypted backups.",
+          "Each scan resumes from the last scanned block, back to the start of the network for imported wallets. Unpublished payments still need their saved envelope. Keep fresh encrypted backups.",
           "muted",
         ),
       );

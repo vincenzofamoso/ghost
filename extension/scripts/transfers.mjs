@@ -305,9 +305,7 @@ try {
       await wallet
         .getByRole("tab", { name: "4. Discover", exact: true })
         .click();
-      await wallet
-        .getByRole("button", { name: "Scan recent announcements" })
-        .click();
+      await wallet.getByRole("button", { name: "Scan announcements" }).click();
       await wallet
         .getByText("Latest scan found 0 new payment(s)", { exact: false })
         .waitFor();
