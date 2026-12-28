@@ -650,6 +650,33 @@ address = CREATE2(factory, salt, keccak256(init_code))</code></pre>
               > to load the unpacked wallet. Its source, tests and packaging
               live in the same GHOST repository.
             </p>
+            <h3 id="railgun-funding">RAILGUN private funding</h3>
+            <p>
+              GHOST’s upcoming extension integration adds an optional RAILGUN
+              funding path: shield native ETH, synchronize a private balance,
+              then approve a broadcaster withdrawal to an owned GHOST receiving
+              address. The broadcaster submits the withdrawal and receives its
+              fee from the private balance.
+            </p>
+            <p>
+              RAILGUN provides the private-balance layer between the public
+              deposit and withdrawal. GHOST provides fresh receiving accounts,
+              local payment discovery and Hegota frame spending. The extension
+              walkthrough follows all six stages, with separate deposit and
+              withdrawal approvals.
+            </p>
+            <p class="source">
+              Integration built locally; publication and verified network
+              activation are pending. The current GitHub download remains
+              extension v0.2.1.
+              <a href="https://docs.railgun.org/developer-guide"
+                >RAILGUN Wallet SDK</a
+              > ·
+              <a href="https://docs.railgun.org/developer-guide/wallet/broadcasters"
+                >Broadcaster architecture</a
+              > ·
+              <a href="./#private-funding">Visual funding journey</a>
+            </p>
             <h3>Run the web wallet locally</h3>
             <p>
               Use Node.js 22.13+ and Anvil v1.8.1 for the full local suite.
