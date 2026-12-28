@@ -68,12 +68,6 @@ try {
     "transaction hash matches the evidence",
   );
   check(
-    (await page.locator(".small-note").first().innerText()).includes(
-      "links the output",
-    ),
-    "spend-time linkability is visible in the hero",
-  );
-  check(
     (await page
       .getByRole("link", { name: "Read the original proposal ↗", exact: true })
       .getAttribute("href")) ===

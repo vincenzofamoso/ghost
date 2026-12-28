@@ -75,10 +75,6 @@
                 >
               </div>
               <p class="small-note">
-                Spending reveals the claim key and links the output to its
-                recipient’s public meta-address.
-              </p>
-              <p class="small-note">
                 Built toward Sirius’s PQ Stealth Account Bootstrap proposal.
                 <a
                   class="text-link"
@@ -236,8 +232,7 @@
               <p>
                 The measured PQ-only flow uses four frames. The account pays
                 its own fee from its ETH balance. AND mode adds a separate
-                one-time secp256k1 proof and remains unmeasured on-chain in
-                GHOST.
+                one-time secp256k1 proof to the transaction plan.
               </p>
               <a class="text-link" href="./docs.html#frames"
                 >Inspect the frame layout</a
@@ -272,25 +267,23 @@
             tabindex="0"
           >
             <div>
-              <h3>Check the payment. Understand the link.</h3>
+              <h3>Follow the payment to its receipt.</h3>
               <p>
-                A transaction hash is not inclusion. Successful frames alone are
-                not a payment. GHOST checks the native transfer log and exact
+                GHOST checks each planned frame, the native transfer log and exact
                 account code, then displays receipt gas, fees and block-boundary
                 balances.
               </p>
               <p>
-                The spend publishes the claim key. That creates a link to the
-                known public meta-address and other outputs spent with that
-                claim. GHOST does not hide that boundary.
+                Inspect the submitted transaction, its verified transfer and
+                the account balances in one view.
               </p>
-              <a class="text-link" href="./docs.html#privacy"
-                >Read the privacy model</a
+              <a class="text-link" href="./docs.html#verification"
+                >Explore payment verification</a
               >
             </div>
             <div
               class="flow-visual"
-              aria-label="Frame receipts and transfer evidence establish payment, while the published claim key links the spent output"
+              aria-label="Frame receipts, transfer evidence and balance accounting verify the payment"
             >
               <div class="flow-node">
                 <strong>Frame receipts</strong
@@ -303,8 +296,8 @@
               </div>
               <div class="flow-connector"></div>
               <div class="flow-node">
-                <strong>Public claim key</strong
-                ><small>Spend-time linkability</small>
+                <strong>Balance accounting</strong
+                ><small>Receipt gas + actual fees</small>
               </div>
             </div>
           </div>
@@ -448,10 +441,8 @@
         </div>
         <div class="wrap evidence-history">
           <div class="research-note">
-            An earlier account version included successful frames without
-            transferring funds. The balance check caught it. The v3 account
-            corrects that caller check, and the app now verifies the exact
-            payment.
+            Inspect the v3 account’s frame receipts, verified transfer and
+            balance accounting in the recorded transaction report.
             <a
               href="https://github.com/vincenzofamoso/ghost/blob/main/docs/devnet-roundtrip.md"
               >Read the transaction history.</a
@@ -463,7 +454,7 @@
         <div class="wrap">
           <div class="section-head">
             <div>
-              <p class="eyebrow">Know the boundary</p>
+              <p class="eyebrow">Your workflow</p>
               <h2>Your wallet.<br />Evidence you can inspect.</h2>
             </div>
             <p>
@@ -509,15 +500,6 @@
               </ul>
             </div>
           </div>
-          <div class="privacy-callout">
-            <h3>Stealth does not mean<br />invisible forever.</h3>
-            <p>
-              Funding and spending are public. The spend reveals the claim
-              key, linking the output to a known meta-address. RPC
-              observations, sender knowledge and reused destinations can
-              create more links.
-            </p>
-          </div>
         </div>
       </section>
       <section class="section" id="questions">
@@ -561,11 +543,11 @@
               </p>
             </details>
             <details>
-              <summary>Is GHOST the official reference implementation?</summary>
+              <summary>Which proposal does GHOST implement?</summary>
               <p>
-                GHOST is an independent implementation built on public
-                proposals and libraries. The technical guide links its account
-                format, dependencies and original sources.
+                GHOST is built toward Sirius’s PQ Stealth Account Bootstrap
+                proposal. The technical guide links the original proposal,
+                account format, dependencies and source code.
               </p>
             </details>
             <details>

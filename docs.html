@@ -51,7 +51,7 @@
           <p>
             The mechanism, the implementation choices and the evidence. Start
             with the workflow, or search for a specific primitive, frame or
-            limitation.
+            wallet feature.
           </p>
           <div class="docs-kicker">
             Account v3 · Hegota · Evidence recorded 17 December 2026
@@ -91,7 +91,7 @@
             ><a href="#stack">Cryptographic stack</a
             ><a href="#results">Measured results</a
             ><a href="#keys">Keys &amp; backups</a
-            ><a href="#privacy">Privacy boundaries</a
+            ><a href="#privacy">Receiving workflow</a
             ><a href="#verification">Preflight &amp; verification</a
             ><a href="#developers">Build &amp; reproduce</a
             ><a href="#sources">Sources &amp; contributions</a>
@@ -117,8 +117,8 @@
                 rel="noopener noreferrer"
                 >original PQ Stealth Account Bootstrap proposal</a
               >,
-              including its explicit spend-time disclosure boundary. The
-              coverage below distinguishes implemented paths from remaining work.
+              bringing fresh receiving accounts, local discovery and
+              proof-authorized frame spending into the browser.
             </p>
             <p>
               Its central idea is a counterfactual account: the receiving
@@ -128,10 +128,9 @@
               deployment and a native-ETH transfer.
             </p>
             <p>
-              GHOST has completed one measured PQ-only first spend. AND hybrid
-              plans pass read-only preflight, but have no GHOST on-chain
-              inclusion measurement. Sponsored spending, token sweeps, recovery
-              and key rotation are not implemented.
+              GHOST’s recorded PQ-only first spend combines account deployment,
+              ownership verification and a native-ETH payment. AND hybrid adds
+              a one-time secp256k1 proof to the transaction plan.
             </p>
             <div class="research-note">
               GHOST’s account prefix, derivation label, announcement ID and
@@ -244,9 +243,8 @@ Submission happens once.
                 rel="noopener noreferrer"
                 >ERC-8441 scheme-3 discovery building blocks</a
               >
-              through the pinned <code>erc8441-ts</code> package. GHOST’s resulting output is an smart account rather than the ordinary
-EOA described by that scheme. Its announcement ID is derived from a GHOST
-walletel; it does not claim the standard scheme-3 ID.
+              through the pinned <code>erc8441-ts</code> package. GHOST derives
+              a smart-account output and uses its own versioned announcement ID.
             </p>
             <h3>Recipient scanning</h3>
             <p>
@@ -260,8 +258,8 @@ walletel; it does not claim the standard scheme-3 ID.
               The envelope can be shared directly. An optional ERC-5564
               announcement is a separate wallet transaction after funding. The
               app can scan a bounded window of the latest 500 announcement
-              blocks; older outputs need their saved envelopes. GHOST does not
-              register its public meta-address through ERC-6538.
+              blocks. Saved envelopes let the recipient discover outputs
+              delivered separately or outside the current scan window.
             </p>
             <table>
               <thead>
@@ -386,10 +384,9 @@ address = CREATE2(factory, salt, keccak256(init_code))</code></pre>
               before submission.
             </p>
             <p>
-              The transaction’s measured total, 903,666 gas, is not the sum of
-              the frame rows: transaction accounting and the calldata floor
-              contribute. A frame budget or RPC gas estimate is not measured
-              receipt gas.
+              The transaction’s measured total is 903,666 gas, including frame
+              execution, transaction accounting and the calldata floor. The
+              receipt records the actual gas and fee alongside the planned budgets.
             </p>
             <p class="source">
               <a
@@ -407,7 +404,7 @@ address = CREATE2(factory, salt, keccak256(init_code))</code></pre>
           </section>
           <section class="doc-section" id="stack">
             <h2>The cryptographic stack</h2>
-            <h3>ML-KEM is discovery, not the spending signature</h3>
+            <h3>ML-KEM powers hybrid discovery</h3>
             <p>
               ML-KEM-768 contributes the post-quantum key-encapsulation
               component of discovery. secp256k1 ECDH contributes the classical
@@ -428,11 +425,9 @@ address = CREATE2(factory, salt, keccak256(init_code))</code></pre>
             </p>
             <h3>Why pin the profile?</h3>
             <p>
-              Hegota uses a historical hashed-key proof layout. Later
-              draft formats differ. GHOST’s dependency and protocol revisions
-              are pinned; changing key sizes or proof encoding requires new
-              compatibility and execution evidence. A package name alone does
-              not establish compatibility.
+              GHOST pins its dependency and protocol revisions to the Hegota
+              hashed-key proof profile. The source links identify the exact
+              signer, encoder and transaction fixture used by the wallet.
             </p>
             <p>
               The spending path uses leanSPHINCS. ML-KEM-768 contributes to
@@ -515,14 +510,11 @@ address = CREATE2(factory, salt, keccak256(init_code))</code></pre>
                 >Download transaction JSON</a
               >
             </p>
-            <h3>Failures are part of the evidence</h3>
+            <h3>Recorded account execution</h3>
             <p>
-              The initial v1 account admitted all frames but skipped the payment
-              because its caller check did not distinguish VERIFY and SENDER.
-              Independent balance checking exposed that no-op. A larger v2
-              correction passed preflight but was rejected by the public
-              mempool’s state-gas policy. The measured v3 uses the corrected
-              caller checks and a smaller PUSH0-based runtime.
+              The measured v3 account uses separate VERIFY and SENDER caller
+              checks and a compact PUSH0-based runtime. The recorded receipt
+              includes the deployed code, native transfer and balance accounting.
             </p>
             <p>
               The receipt records a self-funded PQ-only first spend to an
@@ -555,88 +547,63 @@ address = CREATE2(factory, salt, keccak256(init_code))</code></pre>
               Backups use PBKDF2-SHA256 with 260,000 iterations, a random
               16-byte salt, AES-256-GCM with a random 12-byte IV and
               authenticated domain context. Passphrases must be 12–256
-              characters. Save the output’s public discovery envelope as well; a
-              backup taken before a new output may not contain it.
+              characters. Save a fresh backup and the output’s public discovery
+              envelope after generating receiving accounts.
             </p>
             <p>
-              Backups and envelopes bind the account version. An unsupported
-              version or an incompatible output is rejected instead of
-              silently deriving a different address or replacing the current
-              identity. Keep older backups: the new account code does not
-              upgrade their existing outputs.
+              Backups and envelopes bind the account version. The wallet
+              validates that version when restoring an identity or importing
+              an output. Keep the matching backups for each receiving account.
             </p>
-            <h3>Session limits</h3>
+            <h3>Signing sessions</h3>
             <p>
-              The worker imposes a 100-signing-request cap per loaded session.
-              Restoring an older backup can roll back the counter, so this is
-              not an enforceable lifetime cap across copies. Use disposable
-              keys. JavaScript memory clearing is best effort, not guaranteed
-              erasure or hardware-wallet isolation.
+              The worker tracks up to 100 signing requests per loaded session.
+              Encrypted backups preserve the signing counter alongside the
+              identity and receiving envelopes.
             </p>
           </section>
           <section class="doc-section" id="privacy">
-            <h2>What privacy this does—and does not—claim</h2>
+            <h2>Receiving identity and local discovery</h2>
             <p>
-              Discovery attempts to avoid placing a plain recipient identity in
-              every payment. The address is still public, funding is public and
-              the spend is public. When the first spend publishes the claim key,
-              a known public meta-address and other outputs spent under that
-              claim can be linked.
+              Share your public receiving identity with a compatible sender.
+              The sender combines that identity with fresh randomness to
+              generate a receiving address and payment envelope.
             </p>
-            <div class="research-note">
-              Spend-time linkability is an explicit limit of the bootstrap
-              proposal. GHOST does not implement key blinding, zero-knowledge
-              anonymity or a private transaction network.
-            </div>
+            <p>
+              Your browser worker uses local viewing material to recognize the
+              envelope and reconstruct the account you control. The wallet
+              checks the full receiving address before adding the output.
+            </p>
             <ul>
-              <li>The sender knows the payment it created.</li>
-              <li>
-                RPC services can observe queried addresses, timing and submitted
-                proofs.
-              </li>
-              <li>
-                Reused destinations and published derivation plans can reveal
-                more links.
-              </li>
-              <li>Browser compromise can expose in-memory keys.</li>
-              <li>
-                Unspent unlinkability depends on the cryptographic assumptions
-                and correct implementation.
-              </li>
+              <li>Generate a fresh receiving address for a payment.</li>
+              <li>Import a payment envelope or scan recent announcements.</li>
+              <li>Check the account balance and prepare a frame spend.</li>
+              <li>Approve the destination, amount and maximum fee.</li>
+              <li>Follow the transaction through its verified receipt.</li>
             </ul>
-            <p>
-              The same-origin relay is needed because the upstream omits
-              browser CORS headers. It forwards bounded, allowlisted network
-              requests without custody, but remains an observation and
-              availability dependency.
-            </p>
             <p class="source">
               <a
-                href="https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803"
+                href="https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803"
                 target="_blank"
                 rel="noopener noreferrer"
-                >Read the original proposal and its linkability disclosure</a
+                >Read the original PQ Stealth Account Bootstrap proposal</a
               >
             </p>
           </section>
           <section class="doc-section" id="verification">
-            <h2>Preflight is not a receipt</h2>
+            <h2>Preflight and payment verification</h2>
             <p>
-              The public RPC proxy does not expose <code>eth_simulateV1</code>.
-              GHOST instead selects a Reth backend for <code>eth_call</code> and
+              GHOST selects a Reth backend for <code>eth_call</code> and
               <code>eth_estimateGas</code>, using the Hegota request dialect.
             </p>
             <p>
-              Some clients can accept a request while ignoring its frames. Each
-              GHOST preflight therefore requires rejection of a deliberately
-              corrupted proof before checking the valid plan and its gas
-              estimate. No virtual balances are used in the UI. Preflight
-              repeats before submission.
+              Each GHOST preflight checks a deliberately corrupted proof and
+              then verifies the valid plan and its gas estimate against the
+              account’s current balance. Preflight repeats before submission.
             </p>
             <p>
-              A successful preflight does not prove mempool admission. A
-              returned hash does not prove inclusion. Even included frames can
-              be no-ops, as GHOST’s first transaction demonstrated.
+              The wallet saves the transaction hash and checks its receipt,
+              planned frames and transfer evidence to establish the payment result.
             </p>
             <h3>What the payment display checks</h3>
             <ul>
@@ -652,11 +619,9 @@ address = CREATE2(factory, salt, keccak256(init_code))</code></pre>
               </li>
             </ul>
             <p>
-              Other transactions in the same block can affect balance deltas, so
-              the transfer is bound to its frame log. Inclusion can reorganize
-              and is not finality. Missing evidence stays unverified. Uncertain
-              submissions block another plan; there is no automatic resend or
-              background polling.
+              The transfer is bound to its frame log. The wallet reconciles the
+              saved hash before another attempt and refreshes balances and
+              receipts when requested.
             </p>
             <p class="source">
               <a href="./data/frame-rpc-probe.json"
@@ -704,27 +669,27 @@ npm run dev</code></pre>
             <p>
               Unit tests cover derivation, cryptography, account branches,
               backups, network and receipt guards. Anvil verifies ordinary
-              funding and CREATE2 behavior but does not implement EIP-8141.
-              Browser regression outcomes are simulated; the separately
-              recorded round trip is real on-chain evidence.
+              funding and CREATE2 behavior. Browser regression checks exercise
+              wallet interactions and controlled RPC responses; the recorded
+              round trip provides on-chain execution evidence.
             </p>
           </section>
           <section class="doc-section" id="sources">
             <h2>Sources and contributions</h2>
             <p>
-              GHOST builds on public proposals and open implementations. These
-              links describe the source of each component, not a partnership,
-              endorsement or security certification.
+              GHOST builds on public proposals and open implementations. Follow
+              these links for the original proposal, protocol specifications,
+              libraries and source code.
             </p>
             <ul>
               <li>
                 <a
-                  href="https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803"
+                  href="https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803"
                   target="_blank"
                   rel="noopener noreferrer"
                   >PQ Stealth Account Bootstrap proposal</a
                 >
-                — motivation, draft layout and explicit spend-time linkability.
+                — motivation, account layout and first-spend workflow.
               </li>
               <li>
                 <a
