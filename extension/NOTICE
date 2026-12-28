@@ -1,0 +1,21 @@
+GHOST: Hegota Stealth Wallet — browser extension
+Copyright (C) 2026 GHOST contributors
+
+The GHOST-authored extension code in this directory, including its local
+copy of the GHOST core, is licensed under GNU GPL version 3 only.
+SPDX-License-Identifier: GPL-3.0-only
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of version 3 of the GNU General Public License as published
+by the Free Software Foundation.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for the full terms.
+
+Third-party components retain their original copyrights and licenses.
+The installable archive includes THIRD_PARTY_LICENSES.txt. Source packages
+retain their upstream notices. See docs/architecture.md for provenance.
+
+This license applies to extension/ only. It does not relicense the website,
+web wallet or other repository-root files outside extension/.

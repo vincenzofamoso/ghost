@@ -60,3 +60,9 @@ npm run test:transfers
 `dist/` contains the unpacked production extension. `artifacts/` contains its ZIP, `SHA256SUMS` and local browser results. Browser tests use a publicly known fixture phrase, never a funded wallet. The transfer suite patches a **separate** extension copy to a loopback-only Anvil chain. It does not modify the release ZIP or broadcast to Hegota. Never use fixture accounts for funds.
 
 Architecture and upstream provenance are documented in [docs/architecture.md](docs/architecture.md). No signing credentials, RPC API keys or application server are required to build or install the extension.
+
+## License and release source
+
+GHOST-authored code under `extension/` is **GPL-3.0-only**; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party components retain their original licenses and attribution. This grant does not change the license of the website or other files outside `extension/`.
+
+Each installable archive includes the GPL text, third-party notices and `SOURCE.txt` identifying the exact source revision. The same GitHub release provides a source archive with the extension source, build scripts, dependency lockfile and installed production dependency packages, including their available sources and license files. Use the pinned lockfile and the development commands above to rebuild. Circuit proving artifacts are not redistributed.
