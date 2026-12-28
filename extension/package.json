@@ -14,13 +14,40 @@
   },
   "dependencies": {
     "@hypertree/core": "https://npm.jsr.io/~/11/@jsr/hypertree__core/0.2.0.tgz",
+    "@railgun-community/shared-models": "8.2.3",
+    "@railgun-community/waku-broadcaster-client-web": "10.0.1",
+    "@railgun-community/wallet": "11.3.5",
     "@scure/bip39": "2.5.0",
+    "abstract-leveldown": "7.2.0",
+    "buffer": "6.0.3",
     "erc8441-ts": "0.2.0",
+    "level-js": "6.1.0",
+    "process": "0.11.10",
+    "snarkjs": "0.8.1",
     "viem": "2.58.13"
   },
   "devDependencies": {
     "playwright": "1.66.0",
     "prettier": "3.10.3",
-    "vite": "8.4.4"
+    "vite": "8.4.4",
+    "vite-plugin-node-polyfills": "0.28.0"
+  },
+  "overrides": {
+    "@railgun-community/waku-broadcaster-client-web": {
+      "@railgun-community/wallet": "$@railgun-community/wallet"
+    },
+    "axios": "1.23.0",
+    "@graphql-tools/executor-legacy-ws": "2.1.1",
+    "@graphql-tools/utils": "13.2.4",
+    "decode-uri-component": "0.5.1",
+    "form-data": "4.0.7",
+    "tar": "8.2.3",
+    "ws": "8.23.4",
+    "zod": "4.6.7",
+    "request": "npm:@cypress/request@4.0.1",
+    "@libp2p/crypto": "5.2.2",
+    "@libp2p/peer-store": "12.0.24",
+    "bn.js@<4.12.3": "4.12.3",
+    "uuid@<11.1.1": "11.1.1"
   }
 }

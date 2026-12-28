@@ -1,8 +1,24 @@
 import { defineConfig } from "vite";
 import { fileURLToPath } from "node:url";
+import { nodePolyfills } from "vite-plugin-node-polyfills";
+const polyfills = () =>
+  nodePolyfills({
+    globals: { Buffer: true, global: true, process: true },
+    protocolImports: true,
+    overrides: {
+      vm: fileURLToPath(
+        new URL("./src/railgun-vm-unavailable.mjs", import.meta.url),
+      ),
+    },
+  });
 export default defineConfig({
   base: "./",
-  worker: { format: "es" },
+  plugins: [polyfills()],
+  worker: {
+    format: "es",
+    plugins: () => [polyfills()],
+    rollupOptions: { output: { minifyInternalExports: false } },
+  },
   build: {
     target: "es2022",
     rollupOptions: {
