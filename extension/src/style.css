@@ -151,7 +151,13 @@ button:hover {
 .balance {
   font-size: 30px;
   letter-spacing: -1px;
-  margin: 18px 0;
+  margin: 18px 0 6px;
+}
+.balance-note {
+  margin: 0 0 14px;
+}
+.balance-note:empty {
+  display: none;
 }
 .pill {
   background: #31231d;

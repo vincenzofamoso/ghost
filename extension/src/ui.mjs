@@ -84,6 +84,58 @@ function address(value) {
 function eth(value) {
   return formatEther(BigInt(value ?? 0));
 }
+const BALANCE_STALE_MS = 30000;
+let balanceLoading = false,
+  balanceError = false;
+function balanceText(addr) {
+  if (balances[addr] !== undefined) return eth(balances[addr]) + " ETH";
+  if (balanceLoading) return "Checking balance…";
+  return balanceError ? "Balance unavailable" : "— ETH";
+}
+function balanceNote(addr) {
+  if (balanceError && balances[addr] === undefined)
+    return "Could not reach Hegota. Try Refresh balances.";
+  if (balances[addr] === undefined) return "";
+  if (BigInt(balances[addr]) === 0n)
+    return "Not funded yet. Get test ETH from the faucet to start.";
+  return balanceCheckedAt
+    ? "Checked at " + new Date(balanceCheckedAt).toLocaleTimeString() + "."
+    : "";
+}
+function balanceView(addr, cls) {
+  const v = text(balanceText(addr), cls),
+    n = text(balanceNote(addr), "muted balance-note");
+  v.dataset.balance = addr;
+  n.dataset.balanceNote = addr;
+  return [v, n];
+}
+function paintBalances() {
+  for (const e of app.querySelectorAll("[data-balance]"))
+    e.textContent = balanceText(e.dataset.balance);
+  for (const e of app.querySelectorAll("[data-balance-note]"))
+    e.textContent = balanceNote(e.dataset.balanceNote);
+}
+async function loadBalances(force = false) {
+  if (balanceLoading || !status?.wallet || status.locked) return;
+  if (
+    !force &&
+    balanceCheckedAt &&
+    Date.now() - balanceCheckedAt < BALANCE_STALE_MS
+  )
+    return;
+  balanceLoading = true;
+  balanceError = false;
+  paintBalances();
+  try {
+    balances = await api("balances");
+    balanceCheckedAt = Date.now();
+  } catch {
+    balanceError = true;
+  } finally {
+    balanceLoading = false;
+  }
+  paintBalances();
+}
 function message(value) {
   let e = document.querySelector("#notice");
   if (!e) {
@@ -239,7 +291,8 @@ async function render() {
   if (screen === "history") return history();
   if (screen === "faucet") return faucet();
   if (screen === "railgun") return railgun();
-  return home();
+  home();
+  loadBalances();
 }
 async function railgun() {
   const state = await api("railgunStatus");
@@ -579,16 +632,11 @@ function home() {
     card(
       "Funding account",
       address(w.address),
-      text(
-        (balances[w.address] !== undefined ? eth(balances[w.address]) : "—") +
-          " ETH",
-        "balance",
-      ),
+      ...balanceView(w.address, "balance"),
       row(
         button("Refresh balances", async () => {
-          balances = await api("balances");
-          balanceCheckedAt = Date.now();
-          await refresh();
+          await loadBalances(true);
+          if (balanceError) throw Error("Could not reach Hegota");
         }),
         button("Send ETH", () => send(w.address, false), "primary"),
         button("Get test ETH", () => {
@@ -654,10 +702,7 @@ function home() {
       card(
         "Receiving account",
         address(o.address),
-        text(
-          (balances[o.address] !== undefined ? eth(balances[o.address]) : "—") +
-            " ETH",
-        ),
+        ...balanceView(o.address),
         row(
           button("Fund", () => send(w.address, false, o.address)),
           button("Spend", () => send(o.address, true), "primary"),

@@ -133,6 +133,9 @@ try {
   );
   await wallet.reload();
   const to = "0x0000000000000000000000000000000000001234";
+  await check("funding balance loads on open without a manual refresh", () =>
+    wallet.getByText("10000 ETH", { exact: true }).waitFor({ timeout: 15000 }),
+  );
   await wallet.getByRole("button", { name: "Refresh balances" }).click();
   await check(
     "funding account balance reads through the real extension worker",
