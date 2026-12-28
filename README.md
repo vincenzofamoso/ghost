@@ -1,6 +1,6 @@
 # GHOST: Hegota Stealth Wallet
 
-A browser-first research application for hybrid post-quantum stealth-address generation, receiving test ETH and attempting an experimental PQ first spend on Hegotá devnet-0. **Not a production privacy wallet. Spending reveals the claim key and links the output to the recipient's public meta-address.**
+A browser-based wallet for Hegota with one-time receiving addresses, hybrid payment discovery and post-quantum spending. Keys stay in the browser. Spending reveals the claim key and links the output to the recipient's public meta-address.
 
 Public repository: `vincenzofamoso/ghost`. No shared signer, production wallet keys, mainnet operation or autonomous agent service.
 
@@ -19,7 +19,7 @@ npm run build
 
 The development server binds `127.0.0.1:19041`; the production preview command uses port 19042. All test chains use isolated random loopback ports. `npm run probe` performs read-only devnet checks and a state-overridden simulation attempt; it never broadcasts.
 
-## Website and lab
+## Website and wallet
 
 The public entry page is `index.html`: a project overview, interactive payment lifecycle, technology explanation, measured evidence and research boundaries. `docs.html` is a searchable technical guide with primary sources, reproducible commands and privacy details. `lab.html` retains the working identity, receiving and spending workspace. All three are built by Vite, with relative assets for the existing `/ghost/` hosting path.
 

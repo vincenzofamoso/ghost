@@ -33,7 +33,7 @@ export const EXPERIMENTAL_SCHEME = BigInt(
 );
 export async function identity(seed = random(32), mode = 1) {
   if (seed.length !== 32 || ![1, 2].includes(mode))
-    throw Error("Invalid research identity");
+    throw Error("Invalid identity");
   const keys = deriveKeys(seed);
   const pqSeed = hexToBytes(
     keccak256(

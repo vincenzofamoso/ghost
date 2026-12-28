@@ -31,16 +31,16 @@ export function rpcClient(
       });
       const text = await r.text();
       if (text.length > 1500000)
-        throw Error("RPC response exceeds research limit.");
+        throw Error("RPC response exceeds size limit.");
       let data;
       try { data = JSON.parse(text); }
-      catch { throw Error("Devnet RPC unavailable (HTTP " + r.status + ")."); }
+      catch { throw Error("Hegota RPC unavailable (HTTP " + r.status + ")."); }
       if (data.error && Number.isInteger(data.error.code) && typeof data.error.message === "string")
         throw new RpcError(
           String(data.error.message || "RPC rejected request.").slice(0, 240),
           data.error.code,
         );
-      if (!r.ok) throw Error("Devnet RPC unavailable (HTTP " + r.status + ").");
+      if (!r.ok) throw Error("Hegota RPC unavailable (HTTP " + r.status + ").");
       if (!Object.hasOwn(data, "result")) throw Error("Invalid RPC response.");
       return data.result;
     } finally {
@@ -51,7 +51,7 @@ export function rpcClient(
 export async function assertDevnet(rpc) {
   if (BigInt(await rpc("eth_chainId")) !== BigInt(DEVNET_ID))
     throw Error(
-      "Wrong network. GHOST refuses every chain except Hegotá devnet-0.",
+      "Wrong network. Select Hegota (chain 705632405).",
     );
 }
 export async function outputState(rpc, address) {
@@ -139,9 +139,9 @@ export async function sendFunding(provider, { from, to, value }) {
     BigInt(value) <= 0n ||
     BigInt(value) > 10000000000000000n
   )
-    throw Error("Invalid test funding; cap is 0.01 test ETH.");
+    throw Error("Invalid funding amount; limit is 0.01 ETH.");
   if ((await request("eth_chainId")) !== CHAIN_HEX)
-    throw Error("Switch your wallet to Hegotá devnet-0 before funding.");
+    throw Error("Switch your wallet to Hegota before funding.");
   const accounts = await request("eth_accounts");
   if (!accounts?.some((a) => a.toLowerCase() === from.toLowerCase()))
     throw Error("Wallet account changed. Reconnect before funding.");

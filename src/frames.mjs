@@ -67,7 +67,7 @@ export function makePlan(
 ) {
   if (chainId !== DEVNET_ID && chainId !== 31337)
     throw Error(
-      "Only the pinned research devnet or an isolated local test chain is allowed.",
+      "Only Hegota or an isolated local chain is allowed.",
     );
   if (
     !isAddress(destination) ||
@@ -84,7 +84,7 @@ export function makePlan(
     maxFee > 5000000000000000n
   )
     throw Error(
-      "Research cap: transfer at most 0.01 test ETH; fee budget at most 0.005 test ETH.",
+      "Transfer limit: 0.01 ETH; maximum fee budget: 0.005 ETH.",
     );
   const frame = (
     mode,
@@ -244,6 +244,6 @@ export function planSummary(tx) {
       dataBytes: (f.data.length - 2) / 2,
     })),
     scope:
-      "GHOST experimental native-ETH layout. Not an upstream reference measurement. Publishing this plan can reveal the recipient commitment.",
+      "GHOST native-ETH layout. Publishing this plan can reveal the recipient commitment.",
   };
 }

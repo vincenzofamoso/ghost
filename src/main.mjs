@@ -202,7 +202,7 @@ function renderOutputs() {
       (o.owned ? "Owned · " : "External recipient · ") +
       (o.balance === undefined
         ? "Balance unchecked"
-        : formatEther(o.balance) + " test ETH");
+        : formatEther(o.balance) + " ETH");
     b.append(code, note);
     b.addEventListener("click", () => {
       selected = o;
@@ -229,7 +229,7 @@ function showSelected() {
     selected.balance === undefined
       ? "Balance not queried. No background polling."
       : formatEther(selected.balance) +
-        " test ETH · " +
+        " ETH · " +
         (selected.code === "0x"
           ? "Not deployed"
           : selected.code?.toLowerCase() === selected.runtime.toLowerCase()
@@ -244,7 +244,7 @@ function addOutput(o, owned) {
   if (!found) {
     if (outputs.length >= 100)
       throw Error(
-        "Session output limit reached. Back up and start a separate research identity.",
+        "Session output limit reached. Back up and start a separate identity.",
       );
     found = { ...o, owned };
     outputs.push(found);
@@ -264,7 +264,7 @@ $("#create").addEventListener("click", () =>
     if (
       identity &&
       !confirm(
-        "Replace this research identity? Unsaved keys and pending output records will be lost. Keep your encrypted backup and discovery envelopes.",
+        "Replace this identity? Unsaved keys and pending output records will be lost. Keep your encrypted backup and discovery envelopes.",
       )
     )
       return;
@@ -297,7 +297,7 @@ $("#backup").addEventListener("click", () =>
     const password = $("#backup-password").value;
     try {
       const envelope = await cryptoCall("backup", { password });
-      download("ghost-encrypted-research-backup.ghost", envelope);
+      download("ghost-encrypted-backup.ghost", envelope);
       backedUp = true;
       say(
         "Encrypted backup download started. Verify you saved the file; GHOST cannot recover it or its passphrase.",
@@ -315,7 +315,7 @@ $("#restore").addEventListener("click", () =>
     if (
       identity &&
       !confirm(
-        "Replace the currently loaded research identity? Keep its backup first.",
+        "Replace the currently loaded identity? Keep its backup first.",
       )
     )
       return;
@@ -337,7 +337,7 @@ $("#restore").addEventListener("click", () =>
       renderOutputs();
       showSelected();
       say(
-        "Research identity restored locally. Recheck devnet history and balances before spending.",
+        "Identity restored locally. Recheck transaction history and balances before spending.",
       );
     } finally {
       $("#restore-password").value = "";
@@ -376,7 +376,7 @@ $("#export-envelope").addEventListener("click", () => {
 $("#refresh-output").addEventListener("click", () =>
   run(async () => {
     await readSelected();
-    say("Balance and code checked against the pinned devnet.");
+    say("Balance and code checked against the Hegota network.");
   }),
 );
 function walletUpdate() {
@@ -417,14 +417,14 @@ $("#connect").addEventListener("click", () =>
     p.on?.("chainChanged", walletUpdate);
     if ((await p.request({ method: "eth_chainId" })) !== CHAIN_HEX) {
       say(
-        "Wallet connected on another network. Add Hegotá devnet-0 in your wallet: chain 705632405; RPC " +
+        "Wallet connected on another network. Add Hegota in your wallet: chain 705632405; RPC " +
           RPC +
           ". Funding stays blocked.",
       );
       return;
     }
     say(
-      "Test wallet connected on Hegotá devnet-0. It funds outputs; recipient PQ keys stay separate.",
+      "Wallet connected on Hegota. It funds outputs; recipient PQ keys stay separate.",
     );
   }),
 );
@@ -432,10 +432,10 @@ $("#fund").addEventListener("click", () =>
   run(async () => {
     if (!selected) throw Error("Generate an output first.");
     if (!provider || !account)
-      throw Error("Connect an installed devnet wallet first.");
+      throw Error("Connect an installed wallet first.");
     if (selected.owned && !backedUp)
       throw Error(
-        "Export your encrypted research backup before funding this output.",
+        "Export your encrypted backup before funding this output.",
       );
     if (!saved.has(selected.address))
       throw Error(
@@ -444,16 +444,16 @@ $("#fund").addEventListener("click", () =>
     const value = parseEther($("#fund-amount").value);
     if (value <= 0n || value > 10000000000000000n)
       throw Error(
-        "Funding amount must be greater than 0 and at most 0.01 test ETH.",
+        "Funding amount must be greater than 0 and at most 0.01 ETH.",
       );
     if ((await provider.request({ method: "eth_chainId" })) !== CHAIN_HEX)
-      throw Error("Switch your wallet to Hegotá devnet-0 first.");
+      throw Error("Switch your wallet to Hegota first.");
     await assertDevnet(rpc);
     const rows = [
-      ["Network", "Hegotá devnet-0 · 705632405"],
+      ["Network", "Hegota · 705632405"],
       ["From", account],
       ["Receiving account", selected.address],
-      ["Amount", formatEther(value) + " test ETH"],
+      ["Amount", formatEther(value) + " ETH"],
       [
         "Gas",
         "Wallet simulation and estimate before submission; wallet sets final fees",
@@ -550,12 +550,12 @@ $("#announce").addEventListener("click", () =>
     if (o.balance === 0n)
       throw Error("This output has no confirmed test balance. Fund it first.");
     if ((await provider.request({ method: "eth_chainId" })) !== CHAIN_HEX)
-      throw Error("Switch the wallet to Hegotá devnet-0.");
+      throw Error("Switch the wallet to Hegota.");
     if ((await rpc("eth_getCode", [ANNOUNCER, "latest"])) === "0x")
       throw Error("Canonical announcer has no code.");
     if (
       !confirm(
-        "Publish this experimental announcement on Hegotá devnet-0? It is a second gas-paying test transaction, separate from funding.",
+        "Publish this payment announcement on Hegota? It is a second gas-paying transaction, separate from funding.",
       )
     )
       return;
@@ -691,19 +691,19 @@ $("#prepare").addEventListener("click", () =>
     if (!isAddress(destination))
       throw Error("Enter a valid Ethereum destination address.");
     say(
-      "Checking output balance, nonce and factory code on the pinned devnet…",
+      "Checking output balance, nonce and factory code on the Hegota network…",
     );
     await readSelected(o);
     const factoryCode = await rpc("eth_getCode", [FACTORY, "latest"]);
     if (keccak256(factoryCode) !== FACTORY_CODE_HASH)
       throw Error(
-        "The deterministic factory is absent or its code differs from the pinned devnet factory.",
+        "The deterministic factory is absent or its code differs from the Hegota network factory.",
       );
     if (o.code !== "0x" && o.code.toLowerCase() !== o.runtime.toLowerCase())
       throw Error("Unexpected output code. GHOST refuses to sign.");
     if (amount + maxFee > o.balance)
       throw Error(
-        "Insufficient test ETH. The output must cover the transfer plus the maximum total fee budget.",
+        "Insufficient ETH. The output must cover the transfer plus the maximum total fee budget.",
       );
     say("Signing and verifying the leanSPHINCS frame proof locally…");
     const result = await cryptoCall("prepare", {
@@ -750,10 +750,10 @@ $("#prepare").addEventListener("click", () =>
     $("#plan-fee").textContent =
       "Maximum total fee: " +
       formatEther(maxFee) +
-      " test ETH. These are requested budgets, not measured gas or a mainnet quote.";
+      " ETH. These are requested budgets, limits you authorize before signing.";
     $("#simulation-status").textContent = "No network preflight has run.";
     say(
-      "Signed research plan prepared. No transaction has been submitted. Review the privacy warning and frame budgets.",
+      "Signed transaction plan prepared. No transaction has been submitted. Review the privacy warning and frame budgets.",
     );
   }),
 );
@@ -782,7 +782,7 @@ $("#simulate").addEventListener("click", () =>
 );
 $("#download-plan").addEventListener("click", () => {
   if (plan)
-    download("ghost-research-frame-plan.json", {
+    download("ghost-frame-plan.json", {
       ...plan.summary,
       localProofVerified: plan.localVerified,
       transactionHash: plan.hash,
@@ -797,7 +797,7 @@ $("#broadcast").addEventListener("click", () =>
       !$("#spend-consent").checked ||
       ["pending", "unknown"].includes(attempt?.state)
     )
-      throw Error("Prepare and explicitly approve a research plan.");
+      throw Error("Prepare and explicitly approve a transaction plan.");
     const review = plan;
     await assertDevnet(rpc);
     const o = outputs.find(
@@ -848,7 +848,7 @@ $("#broadcast").addEventListener("click", () =>
       $("#spend-result").textContent =
         "RPC returned a hash. Inclusion is not established. Read frame receipts.";
       say(
-        "Devnet spend submitted once. No automatic retry or polling is running.",
+        "Spend submitted once. No automatic retry or polling is running.",
       );
     } catch (e) {
       attempt.state = e.rejected ? "rejected" : "unknown";
@@ -894,7 +894,7 @@ $("#probe").addEventListener("click", () =>
         " · checked " +
         new Date().toLocaleTimeString();
       say(
-        "Pinned devnet chain ID verified. Frame execution support is checked only by a spend attempt, not inferred from chain ID.",
+        "Hegota chain ID verified. Frame execution support is checked only by a spend attempt, not inferred from chain ID.",
       );
     } catch (e) {
       $("#network-status").textContent = "Unavailable: " + e.message;

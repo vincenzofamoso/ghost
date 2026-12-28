@@ -33,12 +33,12 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
       result = true;
     } else if (action === "generate") {
       if (outputs.length >= 100)
-        throw Error("Research session output limit reached.");
+        throw Error("Session output limit reached.");
       const output = generateOutput(args.meta || owner?.meta);
       outputs.push(output.envelope);
       result = output;
     } else if (action === "scan") {
-      if (!owner) throw Error("Create or restore a research identity first.");
+      if (!owner) throw Error("Create or restore an identity first.");
       result = scanOutput(owner, args.envelope);
       if (
         result &&
@@ -49,7 +49,7 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
       )
         outputs.push(result.envelope);
     } else if (action === "backup") {
-      if (!owner) throw Error("No research identity to back up.");
+      if (!owner) throw Error("No identity to back up.");
       result = await seal(
         {
           schema: "ghost/research-identity/v1",
@@ -72,9 +72,9 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
         v.signatures < 0 ||
         v.signatures >= 100
       )
-        throw Error("Invalid research identity in backup.");
+        throw Error("Invalid identity in backup.");
       if (v.accountVersion !== ACCOUNT_VERSION)
-        throw Error("Backup account version is unsupported. Keep the original backup; older experimental outputs must not be rederived with new bytecode.");
+        throw Error("Backup account version is unsupported. Keep the original backup; older outputs must not be rederived with new bytecode.");
       const seed = hexToBytes(v.seed);
       let next;
       try {
@@ -99,7 +99,7 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
         throw Error("Create or restore the recipient identity first.");
       if (signatures >= 100)
         throw Error(
-          "GHOST research session signing limit reached. Use a fresh identity.",
+          "GHOST session signing limit reached. Use a fresh identity.",
         );
       const output = scanOutput(owner, args.envelope);
       if (!output)
