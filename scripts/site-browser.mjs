@@ -177,6 +177,19 @@ try {
     (await page.locator("#docs-search").inputValue()) === "",
     "deep links reveal a section hidden by search",
   );
+  await page.locator("#docs-search").fill("PBKDF2");
+  await page.evaluate(() => {
+    location.hash = "railgun-funding";
+  });
+  await page.waitForFunction(() => !document.querySelector("#developers").hidden);
+  check(
+    await page.locator("#railgun-funding").isVisible(),
+    "subsection deep links reveal their filtered parent section",
+  );
+  check(
+    (await page.locator("#docs-search").inputValue()) === "",
+    "subsection deep links clear the active documentation filter",
+  );
   await page.locator("[data-copy]").click();
   check(
     (await page.evaluate(() => navigator.clipboard.readText())) ===

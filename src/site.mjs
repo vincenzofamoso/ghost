@@ -254,10 +254,16 @@ if (search) {
     }
   });
   window.addEventListener("hashchange", () => {
-    if (sections.some((s) => "#" + s.id === location.hash && s.hidden)) {
+    let target;
+    try {
+      target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    } catch {
+      return;
+    }
+    if (target?.closest(".doc-section")?.hidden) {
       search.value = "";
       filterDocs();
-      document.querySelector(location.hash)?.scrollIntoView();
+      target.scrollIntoView();
     }
   });
 }
