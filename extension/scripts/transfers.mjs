@@ -142,6 +142,23 @@ try {
       throw Error("Unexpected fingerprint " + fp);
     await wallet.getByText("0 of 100 signing slots used").waitFor();
   });
+  await check("auto-lock time can be changed and is enforced", async () => {
+    await wallet.locator("#auto-lock").selectOption("15");
+    await wallet.getByText("locks after 15 minutes").waitFor();
+    const s = await wallet.evaluate(() =>
+      chrome.runtime.sendMessage({ target: "ui", action: "status" }),
+    );
+    const left = (s.result?.deadline ?? 0) - Date.now();
+    if (
+      s.result?.autoLockMinutes !== 15 ||
+      left < 14 * 60000 ||
+      left > 15 * 60000
+    )
+      throw Error("Auto-lock deadline not updated: " + left);
+    await wallet.reload();
+    if ((await wallet.locator("#auto-lock").inputValue()) !== "15")
+      throw Error("Auto-lock choice did not persist");
+  });
   await wallet.getByRole("button", { name: "Refresh balances" }).click();
   await check(
     "funding account balance reads through the real extension worker",

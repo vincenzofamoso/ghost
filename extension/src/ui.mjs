@@ -605,7 +605,7 @@ function locked() {
         "primary",
       ),
       text(
-        "Locks after five minutes without wallet activity and when the browser restarts.",
+        `Locks after ${(status.autoLockMinutes ?? 5) === 1 ? "1 minute" : (status.autoLockMinutes ?? 5) + " minutes"} without wallet activity and when the browser restarts.`,
         "muted",
       ),
     ),
@@ -789,7 +789,24 @@ function home() {
   const link = el("a", "Open full wallet");
   link.href = chrome.runtime.getURL("wallet.html");
   link.target = "_blank";
-  app.append(link, text("Automatically locks after five minutes.", "muted"));
+  const lockSelect = el("select");
+  lockSelect.id = "auto-lock";
+  lockSelect.setAttribute("aria-label", "Auto-lock time");
+  for (const m of [1, 5, 15, 30])
+    lockSelect.append(new Option(m === 1 ? "1 minute" : m + " minutes", m));
+  lockSelect.value = String(status.autoLockMinutes ?? 5);
+  lockSelect.addEventListener("change", () =>
+    run(async () => {
+      const m = await api("setAutoLock", Number(lockSelect.value));
+      status.autoLockMinutes = m;
+      message(
+        `GHOST now locks after ${m === 1 ? "1 minute" : m + " minutes"} without wallet activity.`,
+      );
+    }),
+  );
+  const lockRow = el("label", undefined, "auto-lock");
+  lockRow.append(el("span", "Auto-lock after"), lockSelect);
+  app.append(link, lockRow);
 }
 function shortAddress(value, fallback) {
   return value ? value.slice(0, 8) + "…" + value.slice(-6) : fallback;

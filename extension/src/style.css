@@ -476,3 +476,15 @@ a:focus-visible {
   color: #ffb347;
   font-size: 12px;
 }
+
+.auto-lock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  font-size: 13px;
+  color: #a4a5ae;
+}
+.auto-lock select {
+  width: auto;
+}

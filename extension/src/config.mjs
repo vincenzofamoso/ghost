@@ -4,6 +4,10 @@ export const RPC_URL = "https://rpc.hegota-devnet-0.ethpandaops.io";
 export const EXPLORER = "https://dora.hegota-devnet-0.ethpandaops.io";
 export const FAUCET = "https://faucet.hegota-devnet-0.ethpandaops.io/";
 export const AUTO_LOCK_MS = 5 * 60 * 1000;
+export const AUTO_LOCK_CHOICES = [1, 5, 15, 30];
+export const autoLockMinutes = (m) =>
+  AUTO_LOCK_CHOICES.includes(m) ? m : AUTO_LOCK_MS / 60000;
+export const autoLockMs = (m) => autoLockMinutes(m) * 60000;
 export const REVIEW_MS = 2 * 60 * 1000;
 export const MAX_VALUE = 10000000000000000n;
 export const MAX_FEE = 5000000000000000n;

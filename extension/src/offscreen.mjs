@@ -1,4 +1,4 @@
-import { AUTO_LOCK_MS } from "./config.mjs";
+import { AUTO_LOCK_MS, autoLockMs } from "./config.mjs";
 import { IdleLock } from "./idle.mjs";
 const worker = new Worker(new URL("./signer-worker.mjs", import.meta.url), {
   type: "module",
@@ -69,6 +69,12 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
     open = false;
     idle.stop();
     request("lock").catch(() => {});
+  }
+  if (m.action === "autoLock") {
+    idle.ms = autoLockMs(m.args?.[0]);
+    if (open) idle.touch();
+    reply({ ok: true, result: idle.ms });
+    return;
   }
   if (m.action === "status") {
     reply({ ok: true, result: { open, deadline: idle.deadline || 0 } });

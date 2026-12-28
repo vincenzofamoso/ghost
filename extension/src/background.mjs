@@ -1,4 +1,11 @@
-import { CHAIN_HEX, CHAIN_ID, RPC_URL, REVIEW_MS } from "./config.mjs";
+import {
+  CHAIN_HEX,
+  CHAIN_ID,
+  RPC_URL,
+  REVIEW_MS,
+  AUTO_LOCK_CHOICES,
+  autoLockMinutes,
+} from "./config.mjs";
 import {
   isWalletPage,
   pageOrigin,
@@ -45,7 +52,18 @@ async function host(action, args = [], touch = false) {
       Error(r?.error?.message || "Wallet worker unavailable"),
       { code: r?.error?.code },
     );
+  if (["create", "unlock"].includes(action))
+    await chrome.runtime.sendMessage({
+      target: "vault-host",
+      action: "autoLock",
+      args: [await lockMinutes()],
+    });
   return r.result;
+}
+async function lockMinutes() {
+  const { autoLockMinutes: m } =
+    await chrome.storage.local.get("autoLockMinutes");
+  return autoLockMinutes(m);
 }
 function ownHost(s) {
   return (
@@ -63,6 +81,7 @@ async function state() {
     vaultExists: !!vault,
     locked: !h.open,
     deadline: h.deadline ?? 0,
+    autoLockMinutes: await lockMinutes(),
     ...(h.open ? { wallet: await host("summary") } : {}),
     permissions: Object.keys(permissions),
   };
@@ -186,6 +205,13 @@ async function ui(m) {
     args = m.args ?? [];
   if (a === "status") return state();
   if (a === "lock") return lock();
+  if (a === "setAutoLock") {
+    const m = args[0];
+    if (!AUTO_LOCK_CHOICES.includes(m)) fail("Unsupported auto-lock time");
+    await chrome.storage.local.set({ autoLockMinutes: m });
+    if (await exists()) await host("autoLock", [m]);
+    return m;
+  }
   if (a === "create") {
     if (setupBusy) fail("Wallet setup is already in progress", -32002);
     setupBusy = true;
