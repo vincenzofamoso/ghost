@@ -12,6 +12,8 @@ import {
   JOURNEY_STEPS,
   frameIllustration,
 } from "./journey.mjs";
+import { RAILGUN_FLOW } from "./railgun-journey.mjs";
+import { RAILGUN_DOCS } from "./railgun-policy.mjs";
 const app = document.querySelector("#app"),
   approval = new URL(location.href).searchParams.get("approval");
 let status,
@@ -26,6 +28,7 @@ let status,
   selectedOutput = null,
   lastScan = null,
   balanceCheckedAt = null;
+let railgunStep = 0;
 const api = async (action, ...args) => {
   const r = await chrome.runtime.sendMessage({ target: "ui", action, args });
   if (!r?.ok) throw Error(r?.error?.message || "Wallet unavailable");
@@ -104,7 +107,8 @@ async function run(fn) {
   } finally {
     busy = false;
     app.removeAttribute("aria-busy");
-    for (const b of app.querySelectorAll("button")) b.disabled = false;
+    for (const b of app.querySelectorAll("button"))
+      b.disabled = b.dataset.unavailable === "true";
   }
 }
 function download(name, data) {
@@ -166,6 +170,14 @@ function shell(title = "Your wallet") {
           "quiet",
         ),
         button(
+          "RAILGUN",
+          () => {
+            screen = "railgun";
+            render();
+          },
+          "quiet",
+        ),
+        button(
           "History",
           () => {
             screen = "history";
@@ -193,11 +205,13 @@ async function render() {
         ? "Recovery & backup"
         : screen === "learn"
           ? "How stealth works"
-          : screen === "faucet"
-            ? "Get test ETH"
-            : screen === "history"
-              ? "Activity"
-              : "Your wallet",
+          : screen === "railgun"
+            ? "Private funding with RAILGUN"
+            : screen === "faucet"
+              ? "Get test ETH"
+              : screen === "history"
+                ? "Activity"
+                : "Your wallet",
   );
   if (screen === "learn" && !approval) return learn();
   if (!status.vaultExists) return onboarding();
@@ -206,7 +220,220 @@ async function render() {
   if (screen === "backup") return backup();
   if (screen === "history") return history();
   if (screen === "faucet") return faucet();
+  if (screen === "railgun") return railgun();
   return home();
+}
+async function railgun() {
+  const state = await api("railgunStatus");
+  const statusLine = card(
+    "Network",
+    text(
+      state.enabled
+        ? "Deployment verification required"
+        : "RAILGUN is not activated on this wallet network.",
+      "muted",
+    ),
+  );
+  statusLine.append(text("Wallet chain: " + state.chainId));
+  app.append(statusLine);
+  const diagram = el("section", undefined, "journey-map");
+  diagram.setAttribute("role", "group");
+  diagram.setAttribute("aria-label", "RAILGUN funding process");
+  diagram.append(el("h2", "From public funding to a fresh receiving account"));
+  const lane = el("div", undefined, "journey-lane");
+  const nodes = [
+    [
+      "Funding account",
+      shortAddress(status.wallet.address, "Your wallet"),
+      "Public deposit",
+      railgunStep < 2,
+    ],
+    [
+      "RAILGUN",
+      state.balance ? eth(state.balance.spendable) + " ETH" : "Private notes",
+      "Local private-balance scan",
+      railgunStep === 2 || railgunStep === 3,
+    ],
+    [
+      "GHOST account",
+      shortAddress(status.wallet.outputs[0]?.address, "Fresh address"),
+      "Broadcaster withdrawal",
+      railgunStep >= 4,
+    ],
+  ];
+  nodes.forEach(([title, value, caption, active], index) => {
+    if (index) lane.append(el("span", "→", "journey-arrow"));
+    const node = el(
+      "div",
+      undefined,
+      "journey-node" + (active ? " is-active" : ""),
+    );
+    node.append(el("strong", title), el("code", value), el("small", caption));
+    lane.append(node);
+  });
+  diagram.append(lane);
+  const tabs = el("div", undefined, "journey-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", "RAILGUN funding steps");
+  RAILGUN_FLOW.forEach((step, index) => {
+    const tab = button(
+      index + 1 + ". " + step.title,
+      () => {
+        railgunStep = index;
+        render();
+      },
+      "journey-tab",
+    );
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-selected", String(index === railgunStep));
+    tab.setAttribute("aria-controls", "railgun-step");
+    tab.id = "railgun-step-" + index;
+    tabs.append(tab);
+  });
+  const detail = el("div", undefined, "journey-detail");
+  detail.id = "railgun-step";
+  detail.setAttribute("role", "tabpanel");
+  detail.setAttribute("aria-labelledby", "railgun-step-" + railgunStep);
+  const step = RAILGUN_FLOW[railgunStep];
+  detail.append(
+    el("span", step.scope, "flow-tag"),
+    el("h3", step.title),
+    text(step.body),
+  );
+  diagram.append(tabs, detail);
+  app.append(diagram);
+  const controls = card("Private balance");
+  if (state.address) controls.append(address(state.address));
+  if (state.balance)
+    controls.append(
+      text(eth(state.balance.spendable) + " ETH spendable"),
+      text(eth(state.balance.total) + " ETH total", "muted"),
+    );
+  else controls.append(text("Balance not synchronized", "muted"));
+  const enabled = (b, available) => {
+    b.dataset.unavailable = String(!available);
+    b.disabled = !available;
+    return b;
+  };
+  controls.append(
+    row(
+      enabled(
+        button(
+          "Connect private balance",
+          async () => {
+            await api("railgunConnect");
+            await render();
+          },
+          "primary",
+        ),
+        state.enabled,
+      ),
+      enabled(
+        button("Sync private balance", async () => {
+          await api("railgunSync");
+          await render();
+        }),
+        state.enabled && state.connected,
+      ),
+    ),
+  );
+  if (state.enabled && state.connected) {
+    const amount = field("RAILGUN amount (ETH)", { placeholder: "0.001" });
+    const fee = field("Maximum RAILGUN fee (ETH)", { value: "0.001" });
+    const destination = el("select");
+    destination.setAttribute("aria-label", "RAILGUN receiving address");
+    for (const output of status.wallet.outputs) {
+      const option = el("option", output.address);
+      option.value = output.address;
+      destination.append(option);
+    }
+    controls.append(
+      amount.wrap,
+      fee.wrap,
+      destination,
+      row(
+        button("Review shield", () =>
+          railgunReview("shield", amount.input.value, fee.input.value),
+        ),
+        enabled(
+          button("Review withdrawal", () =>
+            railgunReview(
+              "unshield",
+              amount.input.value,
+              fee.input.value,
+              destination.value,
+            ),
+          ),
+          status.wallet.outputs.length > 0,
+        ),
+      ),
+    );
+  }
+  app.append(controls);
+  const docs = el("a", "RAILGUN developer documentation ↗");
+  docs.href = RAILGUN_DOCS;
+  docs.target = "_blank";
+  docs.rel = "noopener noreferrer";
+  app.append(docs);
+  for (const h of state.history) {
+    const entry = card(
+      h.kind.toUpperCase() + " · " + h.state,
+      text(eth(h.amount) + " ETH"),
+    );
+    if (h.hash) entry.append(address(h.hash));
+    if (["unknown", "submitted", "submitting"].includes(h.state)) {
+      const hash = field("Submission hash", { value: h.hash ?? "" });
+      entry.append(
+        hash.wrap,
+        button("Check RAILGUN inclusion", async () => {
+          await api("railgunReconcile", h.id, hash.input.value);
+          await render();
+        }),
+      );
+    }
+    app.append(entry);
+  }
+}
+async function railgunReview(kind, amount, maxFee, destination) {
+  const review = await api("railgunPrepare", {
+    kind,
+    amount: String(parseEther(amount)),
+    maxFee: String(parseEther(maxFee)),
+    destination,
+  });
+  shell(
+    kind === "shield"
+      ? "Review private balance deposit"
+      : "Review private balance withdrawal",
+  );
+  app.append(
+    card(
+      "RAILGUN review",
+      text(eth(review.amount) + " ETH"),
+      text("Maximum fee: " + eth(review.fee) + " ETH"),
+      text("Gas paid by: " + review.gasPayer),
+      ...(review.destination ? [address(review.destination)] : []),
+      text(
+        "Review expires at " + new Date(review.expires).toLocaleTimeString(),
+        "muted",
+      ),
+      row(
+        button(
+          "Approve RAILGUN transaction",
+          async () => {
+            const result = await api("railgunApprove", review.id);
+            await render();
+            message("Submitted: " + result.hash);
+          },
+          "primary",
+        ),
+        button("Cancel RAILGUN review", async () => {
+          await api("railgunCancel", review.id);
+          await render();
+        }),
+      ),
+    ),
+  );
 }
 function onboarding() {
   app.append(

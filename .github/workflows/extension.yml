@@ -24,10 +24,12 @@ jobs:
           version: v1.8.1
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run format:check
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - run: npm run test:railgun
       - run: npm run test:transfers
       - uses: actions/upload-artifact@v4
         with:
