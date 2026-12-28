@@ -436,3 +436,43 @@ a:focus-visible {
     padding: 16px;
   }
 }
+
+.fingerprint {
+  margin: 12px 0 10px;
+}
+.fingerprint-label {
+  display: block;
+  font-size: 12px;
+  color: #a4a5ae;
+  margin-bottom: 4px;
+}
+.fingerprint-value {
+  font-size: 18px;
+  letter-spacing: 1px;
+  color: #ffa375;
+}
+.slot-count {
+  margin: 6px 0 8px;
+}
+.slot-bar {
+  height: 8px;
+  border-radius: 8px;
+  background: #2a2b31;
+  overflow: hidden;
+}
+.slot-bar i {
+  display: block;
+  height: 100%;
+  background: #ff6b3d;
+}
+.slot-bar[data-level="warn"] i {
+  background: #ffb347;
+}
+.slot-bar[data-level="critical"] i,
+.slot-bar[data-level="full"] i {
+  background: #ff5c5c;
+}
+.slot-warning {
+  color: #ffb347;
+  font-size: 12px;
+}

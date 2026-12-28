@@ -13,6 +13,7 @@ import {
   frameIllustration,
 } from "./journey.mjs";
 import { RAILGUN_FLOW } from "./railgun-journey.mjs";
+import { identityFingerprint, signingSlots, slotMessage } from "./identity.mjs";
 import { RAILGUN_DOCS } from "./railgun-policy.mjs";
 const app = document.querySelector("#app"),
   approval = new URL(location.href).searchParams.get("approval");
@@ -672,11 +673,33 @@ function home() {
     value: meta,
   });
   receive.input.readOnly = true;
+  let fp = null;
+  try {
+    fp = identityFingerprint(meta);
+  } catch {}
+  const fingerprint = el("div", undefined, "fingerprint");
+  if (fp)
+    fingerprint.append(
+      el("span", "Fingerprint", "fingerprint-label"),
+      el("code", fp, "fingerprint-value"),
+      text(
+        "Share it with your identity. A sender who sees the same characters knows the identity was not swapped.",
+        "muted",
+      ),
+    );
   app.append(
     card(
       "Stealth receive",
       receive.wrap,
-      copy(meta),
+      fingerprint,
+      button(
+        "Copy",
+        async () => {
+          await navigator.clipboard.writeText(meta);
+          if (fp) message("Receiving identity copied. Fingerprint " + fp + ".");
+        },
+        "quiet",
+      ),
       row(
         button(
           "New receiving address",
@@ -718,6 +741,24 @@ function home() {
     multiline: true,
     placeholder: "Paste the payment envelope JSON",
   });
+  const slots = signingSlots(w.signatures),
+    bar = el("div", undefined, "slot-bar"),
+    fill = el("i");
+  fill.style.width = slots.percent + "%";
+  bar.append(fill);
+  bar.dataset.level = slots.level;
+  bar.role = "meter";
+  bar.ariaValueNow = String(slots.used);
+  bar.ariaValueMax = String(slots.total);
+  bar.ariaLabel = "Post-quantum signing slots used";
+  app.append(
+    card(
+      "Post-quantum signing",
+      text(`${slots.used} of ${slots.total} signing slots used`, "slot-count"),
+      bar,
+      text(slotMessage(slots), slots.level === "ok" ? "muted" : "slot-warning"),
+    ),
+  );
   app.append(
     card(
       "Restore a receiving address",
@@ -748,13 +789,7 @@ function home() {
   const link = el("a", "Open full wallet");
   link.href = chrome.runtime.getURL("wallet.html");
   link.target = "_blank";
-  app.append(
-    link,
-    text(
-      `Automatically locks after five minutes. ${w.signatures}/100 stealth signing slots used. An approved signing attempt consumes a slot, even if preflight fails.`,
-      "muted",
-    ),
-  );
+  app.append(link, text("Automatically locks after five minutes.", "muted"));
 }
 function shortAddress(value, fallback) {
   return value ? value.slice(0, 8) + "…" + value.slice(-6) : fallback;

@@ -136,6 +136,12 @@ try {
   await check("funding balance loads on open without a manual refresh", () =>
     wallet.getByText("10000 ETH", { exact: true }).waitFor({ timeout: 15000 }),
   );
+  await check("identity fingerprint and signing meter are shown", async () => {
+    const fp = await wallet.locator(".fingerprint-value").innerText();
+    if (!/^[0-9A-F]{4}( · [0-9A-F]{4}){3}$/.test(fp))
+      throw Error("Unexpected fingerprint " + fp);
+    await wallet.getByText("0 of 100 signing slots used").waitFor();
+  });
   await wallet.getByRole("button", { name: "Refresh balances" }).click();
   await check(
     "funding account balance reads through the real extension worker",
