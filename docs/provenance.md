@@ -1,6 +1,6 @@
 # Provenance
 
-Primary proposal: https://ethereum-magicians.org/t/pq-stealth-account-bootstrap-spend-a-stealth-address-with-one-frame-transaction-draft-erc/30803
+Primary proposal: [Sirius's original PQ Stealth Account Bootstrap proposal](https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803). Implementing this proposal is GHOST's product goal; [scope and coverage](proposal-scope.md) distinguish the implemented paths from remaining work.
 
 Draft: https://github.com/siriusthemaster/ERCs/blob/pq-stealth-account-bootstrap/ERCS/erc-draft_pq_stealth_account_bootstrap.md (CC0). The GHOST account bytecode is original, with its deviations documented separately.
 

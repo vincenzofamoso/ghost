@@ -2,6 +2,8 @@
 
 A browser-based wallet for Hegota with one-time receiving addresses, hybrid payment discovery and post-quantum spending. Keys stay in the browser. Spending reveals the claim key and links the output to the recipient's public meta-address.
 
+The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap proposal](https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803), including its explicit spend-time disclosure boundary. See [proposal scope and implementation coverage](docs/proposal-scope.md) for the target workflow and remaining gaps.
+
 Public repository: `vincenzofamoso/ghost`. No shared signer, production wallet keys, mainnet operation or autonomous agent service.
 
 ## Run
