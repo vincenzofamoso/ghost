@@ -73,6 +73,13 @@ try {
     ),
     "spend-time linkability is visible in the hero",
   );
+  check(
+    (await page
+      .getByRole("link", { name: "Read the original proposal ↗", exact: true })
+      .getAttribute("href")) ===
+      "https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803",
+    "the hero attributes the original bootstrap proposal",
+  );
   await page.getByRole("tab", { name: "First spend", exact: true }).click();
   check(
     await page.locator("#panel-arrival").isHidden(),
@@ -124,6 +131,17 @@ try {
   await page.goto(new URL("docs.html", base).href, {
     waitUntil: "networkidle",
   });
+  check(
+    (await page
+      .locator("#overview")
+      .getByRole("link", {
+        name: "original PQ Stealth Account Bootstrap proposal",
+        exact: true,
+      })
+      .getAttribute("href")) ===
+      "https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803",
+    "the guide records the original proposal as the product target",
+  );
   check(
     (await page.locator(".doc-section").count()) === 12,
     "guide covers the complete technical lifecycle",
