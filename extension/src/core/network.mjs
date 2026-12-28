@@ -1,7 +1,8 @@
 import { DEVNET_ID, assessReceipt, rpcTransaction, frameCallRequest } from "./frames.mjs";
 import { getAddress, isAddress, toHex, keccak256, padHex } from "viem";
-export const RPC = "https://rpc.hegota-devnet-0.ethpandaops.io";
-export const EXPLORER = "https://dora.hegota-devnet-0.ethpandaops.io";
+import { RPC_URL, EXPLORER as CONFIG_EXPLORER } from "../config.mjs";
+export const RPC = RPC_URL;
+export const EXPLORER = CONFIG_EXPLORER;
 export const ANNOUNCER = "0x55649E01B5Df198D18D95b5cc5051630cfD45564";
 export const CHAIN_HEX = toHex(DEVNET_ID);
 export class RpcError extends Error {
@@ -51,7 +52,7 @@ export function rpcClient(
 export async function assertDevnet(rpc) {
   if (BigInt(await rpc("eth_chainId")) !== BigInt(DEVNET_ID))
     throw Error(
-      "Wrong network. Select Hegota (chain 705632405).",
+      `Wrong network. Select Hegota (chain ${DEVNET_ID}).`,
     );
 }
 export async function outputState(rpc, address) {

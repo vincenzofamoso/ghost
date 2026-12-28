@@ -10,7 +10,10 @@ import {
   isAddress,
 } from "viem";
 import { FACTORY, LEAN, SECP } from "./account.mjs";
-export const DEVNET_ID = 705632405;
+import { CHAIN_ID } from "../config.mjs";
+// Preserve the exported name used by the pinned core while keeping the active
+// extension network in one reviewed configuration module.
+export const DEVNET_ID = CHAIN_ID;
 export const ZERO32 = "0x" + "00".repeat(32);
 const q = (value) => (BigInt(value) === 0n ? "0x" : toHex(BigInt(value)));
 export function fields(tx, elide = false) {
