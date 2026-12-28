@@ -72,6 +72,15 @@ const manifest = {
   },
 };
 await writeFile("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+const revision = execFileSync("git", ["rev-parse", "HEAD"], {
+  encoding: "utf8",
+}).trim();
+for (const name of ["LICENSE", "NOTICE"])
+  await writeFile("dist/" + name, await readFile(name));
+await writeFile(
+  "dist/SOURCE.txt",
+  `GHOST extension ${version}\nLicense: GPL-3.0-only\nSource revision: ${revision}\n\nSource and build instructions:\nhttps://github.com/vincenzofamoso/ghost/tree/${revision}/extension\n\nThe same release includes ghost-wallet-extension-${version}-source.tar.gz.\nThis contains extension sources, build scripts, the dependency lockfile and\ninstalled production dependency packages with their source and notices.\nSee README.md to rebuild; third-party licenses remain in effect.\nCircuit proving artifacts are not redistributed.\n`,
+);
 const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
 const notices = [];
 for (const [path, pkg] of Object.entries(lock.packages)) {
@@ -80,7 +89,7 @@ for (const [path, pkg] of Object.entries(lock.packages)) {
     `\n## ${pkg.name || path.replace("node_modules/", "")} ${pkg.version}\nLicense metadata: ${pkg.license || "See included license"}\n`,
   );
   for (const name of (await readdir(path)).filter((n) =>
-    /^licen[cs]e(?:[-.].*)?$/i.test(n),
+    /^(?:licen[cs]e|copying|notice|copyright)(?:[-.].*)?$/i.test(n),
   )) {
     try {
       notices.push(name + "\n" + (await readFile(path + "/" + name, "utf8")));

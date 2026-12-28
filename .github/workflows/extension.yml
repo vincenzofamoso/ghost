@@ -27,6 +27,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run format:check
       - run: npm run build
+      - run: npm run source
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run test:railgun
@@ -36,4 +37,5 @@ jobs:
           name: ghost-wallet-extension
           path: |
             extension/artifacts/ghost-wallet-extension-*.zip
+            extension/artifacts/ghost-wallet-extension-*-source.tar.gz
             extension/artifacts/SHA256SUMS
