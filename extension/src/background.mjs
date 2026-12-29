@@ -6,6 +6,7 @@ import {
   AUTO_LOCK_CHOICES,
   autoLockMinutes,
 } from "./config.mjs";
+import { nextUnlockState, waitMessage } from "./session.mjs";
 import {
   isWalletPage,
   pageOrigin,
@@ -97,6 +98,32 @@ async function notify() {
         .catch(() => {});
   }
 }
+// Lock as soon as the operating system reports a locked screen. Most systems
+// also report "locked" before sleeping.
+chrome.idle?.onStateChanged.addListener((s) => {
+  if (s === "locked") lock().catch(() => {});
+});
+// Every place that checks the wallet password shares one attempt counter.
+async function passwordGuard(run) {
+  const { unlockGuard } = await chrome.storage.local.get("unlockGuard");
+  const wait = (unlockGuard?.blockedUntil ?? 0) - Date.now();
+  if (wait > 0) fail(waitMessage(wait), 4001);
+  try {
+    const result = await run();
+    await chrome.storage.local.set({
+      unlockGuard: nextUnlockState(unlockGuard, true, Date.now()),
+    });
+    return result;
+  } catch (e) {
+    if (/could not be unlocked/.test(e.message))
+      await chrome.storage.local.set({
+        unlockGuard: nextUnlockState(unlockGuard, false, Date.now()),
+      });
+    throw e;
+  }
+}
+const guardedUnlock = (vault, password) =>
+  passwordGuard(() => host("unlock", [vault, password], true));
 async function lock() {
   // Terminating the document also terminates an in-flight proof worker. Do not
   // wait behind its operation queue while the user is trying to lock the vault.
@@ -226,7 +253,7 @@ async function ui(m) {
   if (a === "unlock") {
     const { vault } = await chrome.storage.local.get("vault");
     if (!vault) fail("Create or restore a wallet first");
-    const result = await host("unlock", [vault, args[0]], true);
+    const result = await guardedUnlock(vault, args[0]);
     await notify();
     return result;
   }
@@ -259,12 +286,12 @@ async function ui(m) {
   }
   if (a === "reveal") {
     const { vault } = await chrome.storage.local.get("vault");
-    return host("reveal", [args[0], vault], true);
+    return passwordGuard(() => host("reveal", [args[0], vault], true));
   }
   if (a === "reset") {
     const { vault } = await chrome.storage.local.get("vault");
     if (vault) {
-      await host("unlock", [vault, args[0]]);
+      await guardedUnlock(vault, args[0]);
       await lock();
     }
     await chrome.storage.local.remove(["vault", "permissions"]);

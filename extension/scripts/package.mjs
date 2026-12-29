@@ -42,7 +42,7 @@ const manifest = {
     "A local encrypted wallet for Hegota funding, stealth receiving and transaction approvals.",
   minimum_chrome_version: "120",
   icons: { 128: "icon128.png" },
-  permissions: ["storage", "offscreen"],
+  permissions: ["storage", "offscreen", "idle"],
   host_permissions: [
     ...new Set([rpc + "/*", ...httpsOrigins.map((u) => u + "/*")]),
   ],

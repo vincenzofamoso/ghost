@@ -143,6 +143,45 @@ try {
     await wallet.getByText("0 of 100 signing slots used").waitFor();
     await wallet.getByRole("button", { name: "Copy payment link" }).waitFor();
   });
+  await check(
+    "repeated wrong passwords slow down unlock attempts",
+    async () => {
+      await call(wallet, "lock");
+      for (let i = 0; i < 3; i++)
+        await assert.rejects(
+          call(wallet, "unlock", "definitely the wrong password"),
+          /could not be unlocked/,
+        );
+      await assert.rejects(
+        call(wallet, "unlock", password),
+        /Too many incorrect passwords/,
+      );
+      const { unlockGuard } = await wallet.evaluate(() =>
+        chrome.storage.local.get("unlockGuard"),
+      );
+      assert.equal(unlockGuard.failures, 3);
+      assert.ok(unlockGuard.blockedUntil > Date.now());
+      // Fast-forward the wait instead of sleeping in the test.
+      await wallet.evaluate(() =>
+        chrome.storage.local.set({
+          unlockGuard: { failures: 3, blockedUntil: 0 },
+        }),
+      );
+      await call(wallet, "unlock", password);
+      const after = await wallet.evaluate(() =>
+        chrome.storage.local.get("unlockGuard"),
+      );
+      assert.equal(after.unlockGuard.failures, 0);
+      const s = await call(wallet, "status");
+      assert.equal(s.locked, false);
+      assert.ok(s.deadline > Date.now());
+      const manifest = await wallet.evaluate(() =>
+        chrome.runtime.getManifest(),
+      );
+      assert.ok(manifest.permissions.includes("idle"));
+      await wallet.reload();
+    },
+  );
   await check("auto-lock time can be changed and is enforced", async () => {
     await wallet.locator("#auto-lock").selectOption("15");
     await wallet.getByText("locks after 15 minutes").waitFor();

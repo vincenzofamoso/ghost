@@ -1,5 +1,6 @@
 import { AUTO_LOCK_MS, autoLockMs } from "./config.mjs";
 import { IdleLock } from "./idle.mjs";
+import { MAX_SESSION_MS, lockDeadline } from "./session.mjs";
 const worker = new Worker(new URL("./signer-worker.mjs", import.meta.url), {
   type: "module",
 });
@@ -13,13 +14,24 @@ function request(action, args = []) {
     worker.postMessage({ id, action, args });
   });
 }
-const idle = new IdleLock(async () => {
+let sessionEnd = 0,
+  sessionTimer;
+async function lockNow() {
   open = false;
+  idle.stop();
+  clearTimeout(sessionTimer);
+  sessionEnd = 0;
   await request("lock");
   chrome.runtime
     .sendMessage({ target: "host-event", event: "locked" })
     .catch(() => {});
-}, AUTO_LOCK_MS);
+}
+const idle = new IdleLock(() => lockNow(), AUTO_LOCK_MS);
+function startSession() {
+  clearTimeout(sessionTimer);
+  sessionEnd = Date.now() + MAX_SESSION_MS;
+  sessionTimer = setTimeout(() => lockNow().catch(() => {}), MAX_SESSION_MS);
+}
 worker.onmessage = async ({ data }) => {
   if (data.persist) {
     try {
@@ -65,11 +77,9 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
     (s.url && s.url !== chrome.runtime.getURL("background.js"))
   )
     return;
-  if (open && Date.now() >= idle.deadline) {
-    open = false;
-    idle.stop();
-    request("lock").catch(() => {});
-  }
+  // Timers can fire late after sleep, so every request re-checks both limits.
+  if (open && Date.now() >= lockDeadline(idle.deadline, sessionEnd))
+    lockNow().catch(() => {});
   if (m.action === "autoLock") {
     idle.ms = autoLockMs(m.args?.[0]);
     if (open) idle.touch();
@@ -77,7 +87,10 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
     return;
   }
   if (m.action === "status") {
-    reply({ ok: true, result: { open, deadline: idle.deadline || 0 } });
+    reply({
+      ok: true,
+      result: { open, deadline: lockDeadline(idle.deadline, sessionEnd) },
+    });
     return;
   }
   const allowed = [
@@ -115,10 +128,13 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
       if (["create", "unlock"].includes(m.action)) {
         open = true;
         idle.touch();
+        startSession();
       }
       if (m.action === "lock") {
         open = false;
         idle.stop();
+        clearTimeout(sessionTimer);
+        sessionEnd = 0;
       }
       reply({ ok: true, result });
     })
