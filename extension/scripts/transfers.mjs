@@ -136,6 +136,16 @@ try {
   await check("funding balance loads on open without a manual refresh", () =>
     wallet.getByText("10000 ETH", { exact: true }).waitFor({ timeout: 15000 }),
   );
+  await check("new payments are checked automatically on open", async () => {
+    await wallet
+      .locator("[data-autoscan]")
+      .filter({ hasText: /Up to date|automatically/ })
+      .waitFor({ timeout: 60000 });
+    const state = await wallet
+      .locator("[data-autoscan]")
+      .getAttribute("data-state");
+    assert.equal(state, "done");
+  });
   await check("identity fingerprint and signing meter are shown", async () => {
     const fp = await wallet.locator(".fingerprint-value").innerText();
     if (!/^[0-9A-F]{4}( · [0-9A-F]{4}){3}$/.test(fp))
@@ -304,6 +314,22 @@ try {
   await wallet.getByRole("button", { name: "Wallet", exact: true }).click();
   await wallet.getByRole("button", { name: "New receiving address" }).click();
   await wallet.getByRole("button", { name: "Save envelope" }).waitFor();
+  await check("receiving accounts link to the Hegota explorer", async () => {
+    const link = wallet
+      .getByRole("link", { name: /on the Hegota explorer$/ })
+      .first();
+    const href = await link.getAttribute("href");
+    const s = await call(wallet, "status");
+    assert.ok(
+      s.wallet.outputs.some(
+        (o) =>
+          href ===
+          "https://dora.hegota-devnet-0.ethpandaops.io/address/" + o.address,
+      ),
+    );
+    assert.equal(await link.getAttribute("target"), "_blank");
+    assert.match(await link.getAttribute("rel"), /noopener/);
+  });
   await check("receiving accounts take private labels", async () => {
     await wallet
       .getByLabel(/^Label for /)

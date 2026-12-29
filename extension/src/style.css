@@ -497,3 +497,32 @@ a:focus-visible {
 .label-editor input {
   flex: 1;
 }
+
+.autoscan {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: #a4a5ae;
+}
+.autoscan:empty {
+  display: none;
+}
+.autoscan[data-state="done"] {
+  color: #ffa375;
+}
+.autoscan[data-state="failed"] {
+  color: #ffb347;
+}
+a.button {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  border: 1px solid #4b4c55;
+  border-radius: 9px;
+  color: inherit;
+  font-weight: 600;
+  min-height: 42px;
+  text-decoration: none;
+}
+a.button:hover {
+  border-color: #ff783d;
+}

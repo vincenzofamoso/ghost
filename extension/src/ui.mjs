@@ -170,6 +170,14 @@ async function run(fn) {
       b.disabled = b.dataset.unavailable === "true";
   }
 }
+function explorerLink(addr) {
+  const a = el("a", "View on explorer", "button quiet");
+  a.href = EXPLORER + "/address/" + addr;
+  a.target = "_blank";
+  a.rel = "noreferrer noopener";
+  a.setAttribute("aria-label", "View " + addr + " on the Hegota explorer");
+  return a;
+}
 function labelEditor(addr, current) {
   const wrap = el("div", undefined, "label-editor"),
     input = el("input");
@@ -212,7 +220,53 @@ function download(name, data) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 const blockLabel = (n) => Number(n).toLocaleString("en-US");
+// Automatic discovery: one quiet scan per unlocked session, when the wallet
+// opens. A manual scan waits for it so two scans never run at once.
+let autoScan = null,
+  autoScanState = "idle",
+  autoScanNote = "";
+function paintAutoScan() {
+  for (const e of document.querySelectorAll("[data-autoscan]")) {
+    e.textContent = autoScanNote;
+    e.dataset.state = autoScanState;
+  }
+}
+function autoDiscover() {
+  if (autoScan || autoScanState !== "idle" || !status?.wallet || status.locked)
+    return;
+  autoScanState = "running";
+  autoScanNote = "Checking for new payments…";
+  paintAutoScan();
+  autoScan = (async () => {
+    let found = 0,
+      r,
+      calls = 0;
+    try {
+      do {
+        r = await api("scan");
+        found += r.found;
+        if (!r.done)
+          autoScanNote = `Checking for new payments: block ${blockLabel(r.to)} of ${blockLabel(r.head)}…`;
+        paintAutoScan();
+      } while (!r.done && ++calls < 50);
+      lastScan = { ...r, found };
+      autoScanState = "done";
+      autoScanNote = found
+        ? `Found ${found} new payment(s) automatically. Up to date through block ${blockLabel(r.to)}.`
+        : `Up to date. Checked automatically through block ${blockLabel(r.to)}.`;
+      if (found && !busy) await refresh();
+    } catch {
+      autoScanState = "failed";
+      autoScanNote =
+        "Automatic check did not finish. Use Discover payments to try again.";
+    } finally {
+      autoScan = null;
+      paintAutoScan();
+    }
+  })();
+}
 async function discover() {
+  if (autoScan) await autoScan.catch(() => {});
   let found = 0,
     r;
   do {
@@ -323,7 +377,11 @@ async function render() {
   );
   if (screen === "learn" && !approval) return learn();
   if (!status.vaultExists) return onboarding();
-  if (status.locked) return locked();
+  if (status.locked) {
+    autoScanState = "idle";
+    autoScanNote = "";
+    return locked();
+  }
   if (approval) return approvalScreen();
   if (screen === "backup") return backup();
   if (screen === "history") return history();
@@ -331,6 +389,7 @@ async function render() {
   if (screen === "railgun") return railgun();
   home();
   loadBalances();
+  autoDiscover();
 }
 async function railgun() {
   const state = await api("railgunStatus");
@@ -764,6 +823,13 @@ function home() {
         ),
         button("Discover payments", discover),
       ),
+      (() => {
+        const n = text(autoScanNote, "autoscan");
+        n.dataset.autoscan = "";
+        n.dataset.state = autoScanState;
+        n.setAttribute("aria-live", "polite");
+        return n;
+      })(),
       text(
         (w.scannedTo
           ? `Scanned through block ${blockLabel(w.scannedTo)}. `
@@ -783,6 +849,7 @@ function home() {
         row(
           button("Fund", () => send(w.address, false, o.address)),
           button("Spend", () => send(o.address, true), "primary"),
+          explorerLink(o.address),
           button(
             "Save envelope",
             () => download("ghost-payment-envelope.json", o.envelope),
