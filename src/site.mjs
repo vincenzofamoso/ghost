@@ -338,3 +338,10 @@ function countUp(el) {
   };
   requestAnimationFrame(step);
 }
+
+// The demo loop autoplays muted; people who prefer reduced motion start it themselves.
+const demo = document.querySelector(".demo-video video");
+if (demo && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  demo.removeAttribute("autoplay");
+  demo.pause();
+}

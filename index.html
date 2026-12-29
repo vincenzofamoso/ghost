@@ -24,6 +24,8 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="GHOST: Stealth addresses. Post-quantum spending." />
+    <meta name="twitter:title" content="GHOST: Hegota Stealth Wallet" />
+    <meta name="twitter:description" content="A browser-based stealth wallet for Hegota. Hybrid payment discovery, one-time accounts and post-quantum spending." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://ghostwallet.my/og.png" />
     <link rel="canonical" href="https://ghostwallet.my/" />
@@ -88,6 +90,10 @@
                 >
               </div>
               <p class="small-note">
+                <a class="inline-link" href="#install">How to install</a> ·
+                <a class="inline-link" href="#see-it-work">See it work</a>
+              </p>
+              <p class="small-note">
                 Built toward Sirius’s PQ Stealth Account Bootstrap proposal.
                 <a
                   class="text-link"
@@ -144,6 +150,117 @@
             <div><b>4 frames</b><span>One included transaction</span></div>
             <div><b>0.0001 ETH</b><span>Test transfer verified</span></div>
             <div><b>903,666</b><span>Measured total gas</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="section" id="see-it-work">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">The extension</p>
+              <h2>See it work.</h2>
+            </div>
+            <p>
+              Recorded in the released GHOST extension on the Hegota test
+              network: a fresh receiving address, the post-quantum spending
+              plan and the verified receipt of a real first spend.
+            </p>
+          </div>
+          <figure class="demo-video">
+            <video
+              src="./media/see-it-work.mp4"
+              poster="./media/see-it-work.jpg"
+              width="1280"
+              height="720"
+              muted
+              loop
+              playsinline
+              autoplay
+              controls
+              preload="metadata"
+              aria-label="Screen recording of the GHOST extension: creating a receiving address, reviewing the post-quantum spend frames and the verified block 22,422 receipt"
+            ></video>
+          </figure>
+          <div class="shot-grid">
+            <figure>
+              <img
+                src="./media/ext-receive.webp"
+                width="1208"
+                height="938"
+                loading="lazy"
+                alt="GHOST extension Stealth receive card with the receiving identity, its fingerprint, and buttons to copy a payment link, create a receiving address and discover payments"
+              />
+              <figcaption>
+                <b>One identity to share.</b> A fingerprint lets senders check
+                it, and a payment link opens the payment screen.
+              </figcaption>
+            </figure>
+            <figure>
+              <img
+                src="./media/ext-account.webp"
+                width="1208"
+                height="550"
+                loading="lazy"
+                alt="A GHOST receiving account labelled Client invoice, with Fund, Spend and Save envelope buttons"
+              />
+              <figcaption>
+                <b>A fresh address per payment.</b> Give each one a private
+                label that never leaves your device.
+              </figcaption>
+            </figure>
+            <figure>
+              <img
+                src="./media/ext-signing.webp"
+                width="1208"
+                height="338"
+                loading="lazy"
+                alt="GHOST Post-quantum signing card showing 0 of 100 signing slots used"
+              />
+              <figcaption>
+                <b>Post-quantum signing in view.</b> Each identity has 100
+                leanSPHINCS signing slots, and the wallet shows how many are
+                used.
+              </figcaption>
+            </figure>
+          </div>
+          <div class="install-card" id="install">
+            <div>
+              <p class="eyebrow">Install</p>
+              <h3>Three steps, about a minute.</h3>
+              <p>
+                GHOST is not in the Chrome Web Store yet. It installs as an
+                unpacked extension in Chrome or Brave.
+              </p>
+            </div>
+            <ol>
+              <li>
+                <b>Download</b> the ZIP from the
+                <a
+                  class="inline-link"
+                  href="https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.3.3"
+                  >v0.3.3 release</a
+                >
+                and extract it to a folder you will keep.
+              </li>
+              <li>
+                <b>Open</b> <code>chrome://extensions</code> or
+                <code>brave://extensions</code> and turn on Developer mode.
+              </li>
+              <li>
+                <b>Choose Load unpacked</b>, select the extracted folder, then
+                pin GHOST to the toolbar.
+              </li>
+            </ol>
+            <p class="small-note">
+              Updating? Back up your wallet first, then replace the files in
+              the same folder and click Reload. Removing the extension deletes
+              its local storage.
+              <a
+                class="text-link"
+                href="https://github.com/vincenzofamoso/ghost/tree/main/extension#install"
+                >Full installation guide</a
+              >
+            </p>
           </div>
         </div>
       </section>
@@ -551,7 +668,20 @@
                   Fresh counterfactual addresses and full-address scanning.
                 </li>
                 <li>
-                  wallet funding and optional announcements.
+                  Wallet funding and optional announcements.
+                </li>
+                <li>
+                  Identity fingerprints and shareable payment links.
+                </li>
+                <li>
+                  Private labels and CSV export of your payment history.
+                </li>
+                <li>
+                  Parallel discovery that resumes where it stopped.
+                </li>
+                <li>
+                  Auto-lock, screen-lock locking and slower retries after
+                  wrong passwords.
                 </li>
                 <li>
                   Encrypted backups, Reth preflight and payment verification.

@@ -15,7 +15,7 @@
   --line-2: #36423c;
   --text: #ebefe9;
   --muted: #98a59d;
-  --dim: #6d7a72;
+  --dim: #808d85;
   --orange: #ff6b3d;
   --orange-deep: #e4572e;
   --ecto: #c8f17a;
@@ -1708,4 +1708,114 @@ code {
   .doc-section.reveal {
     transform: translateY(16px);
   }
+}
+
+/* ---------- see it work + install ---------- */
+.inline-link {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--orange);
+  text-underline-offset: 3px;
+}
+.demo-video {
+  margin: 0 0 28px;
+  border: 1px solid var(--line);
+  background: var(--night);
+  aspect-ratio: 16 / 9;
+}
+.demo-video video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.shot-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.shot-grid figure {
+  margin: 0;
+}
+.shot-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.shot-grid figcaption {
+  margin-top: 14px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.shot-grid figcaption b {
+  color: var(--text);
+  font-weight: 600;
+}
+.install-card {
+  margin-top: 40px;
+  padding: 34px;
+  border: 1px solid var(--line);
+  background: var(--night);
+  display: grid;
+  grid-template-columns: 0.9fr 1.3fr;
+  gap: 18px 48px;
+}
+.install-card h3 {
+  margin: 14px 0 12px;
+  font-size: 2rem;
+}
+.install-card > div > p:last-child {
+  color: var(--muted);
+}
+.install-card ol {
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+}
+.install-card li {
+  counter-increment: step;
+  position: relative;
+  padding: 14px 0 14px 52px;
+  border-top: 1px solid var(--line);
+}
+.install-card li::before {
+  content: counter(step, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 14px;
+  font-family: var(--mono);
+  color: var(--orange);
+}
+.install-card li b {
+  color: var(--text);
+  font-weight: 600;
+}
+.install-card code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  color: var(--text);
+  background: var(--panel-2);
+  padding: 1px 6px;
+}
+.install-card .small-note {
+  grid-column: 1 / -1;
+  max-width: none;
+  margin-top: 6px;
+}
+@media (max-width: 850px) {
+  .shot-grid,
+  .install-card {
+    grid-template-columns: 1fr;
+  }
+  .install-card {
+    padding: 24px;
+  }
+}
+.install-card .small-note .text-link {
+  margin-top: 0;
 }
