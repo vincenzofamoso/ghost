@@ -1,6 +1,6 @@
 {
   "name": "ghost-wallet-extension",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "GHOST: Hegota Stealth Wallet for Chrome and Brave",
