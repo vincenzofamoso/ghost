@@ -5,6 +5,7 @@ import {
   identityFingerprint,
   signingSlots,
   slotMessage,
+  paymentLink,
 } from "../src/identity.mjs";
 
 const meta = "0x" + "02".repeat(1303);
@@ -44,4 +45,12 @@ test("signing slots move through ok, warn, critical and full", () => {
 test("signing usage outside the identity range is rejected", () => {
   for (const bad of [-1, 101, 1.5, NaN, "3"])
     assert.throws(() => signingSlots(bad), /Unsupported/);
+});
+
+test("payment link carries the identity only in the fragment", () => {
+  const link = new URL(paymentLink(meta));
+  assert.equal(link.origin + link.pathname, "https://ghostwallet.my/lab.html");
+  assert.equal(link.search, "");
+  assert.equal(link.hash, "#pay=" + meta);
+  assert.throws(() => paymentLink("0x02"), /Unsupported/);
 });

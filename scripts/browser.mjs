@@ -88,20 +88,34 @@ try {
     else if (q.method === "eth_getTransactionReceipt") {
       result = null;
       if (receiptMode !== "pending") {
-        const logs = receiptMode === "paid" ? [{
-          address: "0xfffffffffffffffffffffffffffffffffffffffe",
-          topics: [keccak256(toHex("Transfer(address,address,uint256)")), padHex(first, { size: 32 }),
-            padHex("0x" + "33".repeat(20), { size: 32 })],
-          data: "0x" + submittedFrames.at(-1)[5].slice(42),
-        }] : [];
-        result = { transactionHash: q.params[0], status: "0x1", blockNumber: "0x9000",
-          gasUsed: "0x100", effectiveGasPrice: "0x1",
-          frameReceipts: submittedFrames.map((_, i) => ({ status: "0x1", gasUsed: "0x10",
-            logs: i === submittedFrames.length - 1 ? logs : [] })),
+        const logs =
+          receiptMode === "paid"
+            ? [
+                {
+                  address: "0xfffffffffffffffffffffffffffffffffffffffe",
+                  topics: [
+                    keccak256(toHex("Transfer(address,address,uint256)")),
+                    padHex(first, { size: 32 }),
+                    padHex("0x" + "33".repeat(20), { size: 32 }),
+                  ],
+                  data: "0x" + submittedFrames.at(-1)[5].slice(42),
+                },
+              ]
+            : [];
+        result = {
+          transactionHash: q.params[0],
+          status: "0x1",
+          blockNumber: "0x9000",
+          gasUsed: "0x100",
+          effectiveGasPrice: "0x1",
+          frameReceipts: submittedFrames.map((_, i) => ({
+            status: "0x1",
+            gasUsed: "0x10",
+            logs: i === submittedFrames.length - 1 ? logs : [],
+          })),
         };
       }
-    }
-    else if (q.method === "eth_call" || q.method === "eth_estimateGas") {
+    } else if (q.method === "eth_call" || q.method === "eth_estimateGas") {
       if (simulationMode === "unavailable") {
         await route.fulfill({ status: 406, body: "Not Acceptable" });
         return;
@@ -114,10 +128,14 @@ try {
         });
       }
       if (first && simulationMode !== "partial") {
-        await route.fulfill({ status: 500, json: {
-          jsonrpc: "2.0", id: q.id,
-          error: { code: -32603, message: "EIP-8141 proof frame failed" },
-        } });
+        await route.fulfill({
+          status: 500,
+          json: {
+            jsonrpc: "2.0",
+            id: q.id,
+            error: { code: -32603, message: "EIP-8141 proof frame failed" },
+          },
+        });
         return;
       }
       result = q.method === "eth_call" ? "0x" : "0x11d350";
@@ -165,6 +183,51 @@ try {
     (await p.evaluate(() => navigator.clipboard.readText())).length === 2608,
     "public meta-address copies",
   );
+  const ownMeta = await p.locator("#meta").inputValue();
+  check(
+    /Fingerprint [0-9A-F]{4}( · [0-9A-F]{4}){3}$/.test(
+      await p.locator("#session-fingerprint").textContent(),
+    ),
+    "identity fingerprint uses the shared grouped format",
+  );
+  await p.locator("#copy-paylink").click();
+  const payLink = await p.evaluate(() => navigator.clipboard.readText());
+  check(
+    payLink === "https://ghostwallet.my/lab.html#pay=" + ownMeta.toLowerCase(),
+    "payment link keeps the identity in the URL fragment",
+  );
+  {
+    const q = await p.context().newPage(),
+      before = networkCalls.length;
+    await q.goto(new URL("lab.html" + new URL(payLink).hash, base).href);
+    await q.waitForFunction(
+      () => !document.querySelector("#tab-receive").hidden,
+    );
+    check(
+      (await q.locator("#recipient-meta").inputValue()) ===
+        ownMeta.toLowerCase(),
+      "payment link opens the Lab with the recipient filled in",
+    );
+    const own = (await p.locator("#session-fingerprint").textContent()).replace(
+      "Fingerprint ",
+      "",
+    );
+    check(
+      (await q.locator("#recipient-fingerprint").textContent()).includes(own),
+      "sender sees the same fingerprint the recipient shared",
+    );
+    await q.locator("#recipient-meta").fill(ownMeta.slice(0, -2));
+    check(
+      (await q.locator("#recipient-fingerprint").getAttribute("data-state")) ===
+        "invalid",
+      "a truncated identity shows no fingerprint",
+    );
+    check(
+      networkCalls.length === before,
+      "payment link opens without RPC calls",
+    );
+    await q.close();
+  }
   await p.locator("#backup-password").fill("short");
   await p.locator("#backup").click();
   await p.waitForFunction(() =>
@@ -289,36 +352,48 @@ try {
   preflightStep = 0;
   await p.locator("#simulate").click();
   await p.waitForFunction(() =>
-    document.querySelector("#simulation-status").textContent.includes("invalid proof"),
+    document
+      .querySelector("#simulation-status")
+      .textContent.includes("invalid proof"),
   );
   check(
-    !(await p.locator("#simulation-status").textContent()).includes("Reth call and gas estimate passed"),
+    !(await p.locator("#simulation-status").textContent()).includes(
+      "Reth call and gas estimate passed",
+    ),
     "client ignoring proof frames cannot pass preflight",
   );
   simulationMode = "complete";
   preflightStep = 0;
   await p.locator("#simulate").click();
   await p.waitForFunction(() =>
-    document.querySelector("#simulation-status").textContent.includes("Reth call and gas estimate passed"),
+    document
+      .querySelector("#simulation-status")
+      .textContent.includes("Reth call and gas estimate passed"),
   );
   check(
-    (await p.locator("#simulation-status").textContent()).includes("No transaction was submitted"),
+    (await p.locator("#simulation-status").textContent()).includes(
+      "No transaction was submitted",
+    ),
     "successful preflight is explicitly distinct from transaction inclusion",
   );
   check(
-    networkCalls.filter((q) => q.method === "eth_sendRawTransaction").length === 0,
+    networkCalls.filter((q) => q.method === "eth_sendRawTransaction").length ===
+      0,
     "simulation never submits a transaction",
   );
   simulationMode = "delayed";
   preflightStep = 0;
-  const started = new Promise((resolve) => { simulationStarted = resolve; });
+  const started = new Promise((resolve) => {
+    simulationStarted = resolve;
+  });
   await p.locator("#simulate").click();
   await started;
   await p.locator("#destination").fill("0x" + "33".repeat(20));
   releaseSimulation();
   await p.waitForFunction(() => !document.querySelector("#prepare").disabled);
   check(
-    (await p.locator("#simulation-status").textContent()) === "No network preflight for the current inputs.",
+    (await p.locator("#simulation-status").textContent()) ===
+      "No network preflight for the current inputs.",
     "delayed simulation evidence is discarded after spend inputs change",
   );
   check(
@@ -332,7 +407,11 @@ try {
   simulationMode = "complete";
   preflightStep = 0;
   await p.locator("#simulate").click();
-  await p.waitForFunction(() => document.querySelector("#simulation-status").textContent.includes("Reth call and gas estimate passed"));
+  await p.waitForFunction(() =>
+    document
+      .querySelector("#simulation-status")
+      .textContent.includes("Reth call and gas estimate passed"),
+  );
   preflightStep = 0;
   await p.locator("#spend-consent").check();
   await p.locator("#broadcast").click();
@@ -358,16 +437,36 @@ try {
   );
   receiptMode = "noop";
   await p.locator("#check-receipt").click();
-  await p.waitForFunction(() => document.querySelector("#spend-result").textContent.includes("expected payment was not verified"));
-  check(!(await p.locator("#ghost-evidence").textContent()).includes("This session"),
-    "successful no-op frames do not claim a completed session payment");
+  await p.waitForFunction(() =>
+    document
+      .querySelector("#spend-result")
+      .textContent.includes("expected payment was not verified"),
+  );
+  check(
+    !(await p.locator("#ghost-evidence").textContent()).includes(
+      "This session",
+    ),
+    "successful no-op frames do not claim a completed session payment",
+  );
   receiptMode = "paid";
   await p.locator("#check-receipt").click();
-  await p.waitForFunction(() => document.querySelector("#spend-result").textContent.includes("Payment verified"));
-  check((await p.locator("#receipt-data").textContent()).includes('"paymentVerified": true'),
-    "exact native transfer and account code establish payment evidence");
-  check((await p.locator("#receipt-data").textContent()).includes("destinationDeltaWei"),
-    "receipt panel exposes block-boundary balances and measured fees");
+  await p.waitForFunction(() =>
+    document
+      .querySelector("#spend-result")
+      .textContent.includes("Payment verified"),
+  );
+  check(
+    (await p.locator("#receipt-data").textContent()).includes(
+      '"paymentVerified": true',
+    ),
+    "exact native transfer and account code establish payment evidence",
+  );
+  check(
+    (await p.locator("#receipt-data").textContent()).includes(
+      "destinationDeltaWei",
+    ),
+    "receipt panel exposes block-boundary balances and measured fees",
+  );
   await p.locator("nav [data-tab=identity]").click();
   await p.locator("#clear-session").click();
   await p.waitForFunction(

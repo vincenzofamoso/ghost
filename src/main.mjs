@@ -25,6 +25,7 @@ import {
 import { DEVNET_ID } from "./frames.mjs";
 import { EXPERIMENTAL_SCHEME } from "./stealth.mjs";
 import { FACTORY, FACTORY_CODE_HASH, ACCOUNT_VERSION } from "./account.mjs";
+import { metaFingerprint, paymentLink, parsePaymentHash } from "./paylink.mjs";
 const $ = (q) => document.querySelector(q),
   rpc = rpcClient(),
   worker = new Worker(new URL("./crypto-worker.mjs", import.meta.url), {
@@ -95,7 +96,8 @@ function ui() {
     ? "Recipient loaded"
     : "No identity loaded";
   $("#session-fingerprint").textContent = identity
-    ? "Fingerprint " + short(identity.fingerprint)
+    ? "Fingerprint " +
+      (metaFingerprint(identity.meta) || short(identity.fingerprint))
     : "Create a disposable recipient to begin.";
   $("#meta").value = identity?.meta || "";
   $("#backup-status").textContent = backedUp
@@ -279,6 +281,7 @@ $("#create").addEventListener("click", () =>
     fundUnknown = false;
     await invalidate();
     $("#recipient-meta").value = identity.meta;
+    showRecipientFingerprint();
     renderOutputs();
     say(
       "Disposable identity generated locally. Export an encrypted backup before funding.",
@@ -287,11 +290,45 @@ $("#create").addEventListener("click", () =>
 );
 $("#open-receive").addEventListener("click", () => {
   if (identity) $("#recipient-meta").value = identity.meta;
+  showRecipientFingerprint();
   tab("receive");
 });
 $("#copy-meta").addEventListener("click", () =>
   copy(identity?.meta || "", "Public meta-address"),
 );
+$("#copy-paylink").addEventListener("click", () =>
+  identity
+    ? copy(
+        paymentLink(identity.meta),
+        "Payment link (fingerprint " + metaFingerprint(identity.meta) + ")",
+      )
+    : say("Create or restore a recipient first."),
+);
+function showRecipientFingerprint() {
+  const v = $("#recipient-meta").value.trim(),
+    f = metaFingerprint(v),
+    line = $("#recipient-fingerprint");
+  line.hidden = !v;
+  line.dataset.state = f ? "ok" : "invalid";
+  line.textContent = f
+    ? "Recipient fingerprint " +
+      f +
+      ". Compare it with the fingerprint the recipient shared before you pay."
+    : "Not a complete 1,303-byte GHOST meta-address.";
+}
+$("#recipient-meta").addEventListener("input", showRecipientFingerprint);
+function loadPaymentRequest() {
+  const meta = parsePaymentHash(location.hash);
+  if (!meta) return;
+  $("#recipient-meta").value = meta;
+  showRecipientFingerprint();
+  tab("receive");
+  say(
+    "Payment request loaded. Check the recipient fingerprint, then generate a fresh stealth address.",
+  );
+}
+window.addEventListener("hashchange", loadPaymentRequest);
+loadPaymentRequest();
 $("#backup").addEventListener("click", () =>
   run(async () => {
     const password = $("#backup-password").value;
@@ -314,9 +351,7 @@ $("#restore").addEventListener("click", () =>
       throw Error("Choose a GHOST encrypted backup smaller than 1 MB.");
     if (
       identity &&
-      !confirm(
-        "Replace the currently loaded identity? Keep its backup first.",
-      )
+      !confirm("Replace the currently loaded identity? Keep its backup first.")
     )
       return;
     try {
@@ -334,6 +369,7 @@ $("#restore").addEventListener("click", () =>
       await invalidate();
       $("#mode").value = String(identity.mode);
       $("#recipient-meta").value = identity.meta;
+      showRecipientFingerprint();
       renderOutputs();
       showSelected();
       say(
@@ -434,9 +470,7 @@ $("#fund").addEventListener("click", () =>
     if (!provider || !account)
       throw Error("Connect an installed wallet first.");
     if (selected.owned && !backedUp)
-      throw Error(
-        "Export your encrypted backup before funding this output.",
-      );
+      throw Error("Export your encrypted backup before funding this output.");
     if (!saved.has(selected.address))
       throw Error(
         "Export this output’s public discovery envelope before funding.",
@@ -847,9 +881,7 @@ $("#broadcast").addEventListener("click", () =>
       attempt.state = "pending";
       $("#spend-result").textContent =
         "RPC returned a hash. Inclusion is not established. Read frame receipts.";
-      say(
-        "Spend submitted once. No automatic retry or polling is running.",
-      );
+      say("Spend submitted once. No automatic retry or polling is running.");
     } catch (e) {
       attempt.state = e.rejected ? "rejected" : "unknown";
       $("#spend-result").textContent = e.rejected
@@ -921,6 +953,7 @@ $("#clear-session").addEventListener("click", () =>
     saved.clear();
     $("#meta").value = "";
     $("#recipient-meta").value = "";
+    showRecipientFingerprint();
     $("#envelope-input").value = "";
     $("#receipt-data").textContent = "";
     renderOutputs();

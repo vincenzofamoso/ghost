@@ -141,6 +141,7 @@ try {
     if (!/^[0-9A-F]{4}( · [0-9A-F]{4}){3}$/.test(fp))
       throw Error("Unexpected fingerprint " + fp);
     await wallet.getByText("0 of 100 signing slots used").waitFor();
+    await wallet.getByRole("button", { name: "Copy payment link" }).waitFor();
   });
   await check("auto-lock time can be changed and is enforced", async () => {
     await wallet.locator("#auto-lock").selectOption("15");

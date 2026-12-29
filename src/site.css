@@ -752,12 +752,20 @@ code {
   min-width: 0;
   transform: rotate(0.6deg);
   box-shadow: 0 30px 60px #00000080;
-  -webkit-mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
-      50% / calc(var(--zig) * 2) 100%;
-  mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
-      50% / calc(var(--zig) * 2) 100%;
+  -webkit-mask: conic-gradient(
+      from -45deg at bottom,
+      #0000,
+      #000 1deg 89deg,
+      #0000 90deg
+    )
+    50% / calc(var(--zig) * 2) 100%;
+  mask: conic-gradient(
+      from -45deg at bottom,
+      #0000,
+      #000 1deg 89deg,
+      #0000 90deg
+    )
+    50% / calc(var(--zig) * 2) 100%;
 }
 .receipt .eyebrow {
   color: var(--paper-ink);
@@ -889,11 +897,7 @@ code {
   margin-top: 24px;
   border: 1px solid #ff6b3d66;
   background:
-    repeating-linear-gradient(
-      -45deg,
-      #ff6b3d0a 0 10px,
-      transparent 10px 20px
-    ),
+    repeating-linear-gradient(-45deg, #ff6b3d0a 0 10px, transparent 10px 20px),
     #1a110d;
   display: grid;
   grid-template-columns: 0.8fr 1.4fr;
@@ -1688,7 +1692,12 @@ code {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(100deg, transparent 30%, #ffffff55 50%, transparent 70%);
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      #ffffff55 50%,
+      transparent 70%
+    );
     transform: translateX(-120%);
     transition: transform 0.6s;
     z-index: -1;
@@ -1699,4 +1708,16 @@ code {
   .doc-section.reveal {
     transform: translateY(16px);
   }
+}
+
+.fingerprint-line {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted, #a9b3ac);
+}
+.fingerprint-line[data-state="ok"] {
+  color: #ffa375;
+}
+.fingerprint-line[data-state="invalid"] {
+  color: #ff7a6b;
 }

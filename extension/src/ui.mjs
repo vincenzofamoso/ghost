@@ -13,7 +13,12 @@ import {
   frameIllustration,
 } from "./journey.mjs";
 import { RAILGUN_FLOW } from "./railgun-journey.mjs";
-import { identityFingerprint, signingSlots, slotMessage } from "./identity.mjs";
+import {
+  identityFingerprint,
+  paymentLink,
+  signingSlots,
+  slotMessage,
+} from "./identity.mjs";
 import { RAILGUN_DOCS } from "./railgun-policy.mjs";
 const app = document.querySelector("#app"),
   approval = new URL(location.href).searchParams.get("approval");
@@ -700,6 +705,22 @@ function home() {
         },
         "quiet",
       ),
+      ...(fp
+        ? [
+            button(
+              "Copy payment link",
+              async () => {
+                await navigator.clipboard.writeText(paymentLink(meta));
+                message(
+                  "Payment link copied. It opens the GHOST Lab with your identity filled in. Fingerprint " +
+                    fp +
+                    ".",
+                );
+              },
+              "quiet",
+            ),
+          ]
+        : []),
       row(
         button(
           "New receiving address",

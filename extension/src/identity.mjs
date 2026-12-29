@@ -40,3 +40,14 @@ export function slotMessage({ left, level }) {
     return `${left} signing slot${left === 1 ? "" : "s"} left on this identity. Each approved spend uses one, even if preflight fails.`;
   return "Each approved stealth spend uses one post-quantum signing slot, even if preflight fails.";
 }
+
+export const PAY_BASE = "https://ghostwallet.my/lab.html";
+
+// A payment request link for the GHOST Lab. The identity travels in the URL
+// fragment, which browsers do not send to the server.
+export function paymentLink(meta) {
+  identityFingerprint(meta);
+  if (!/^0x[0-9a-fA-F]{2606}$/.test(meta))
+    throw Error("Unsupported receiving identity");
+  return PAY_BASE + "#pay=" + meta.toLowerCase();
+}

@@ -10,14 +10,20 @@
     <meta name="referrer" content="no-referrer" />
     <title>Wallet | GHOST: Hegota Stealth Wallet</title>
     <meta property="og:title" content="Wallet | GHOST: Hegota Stealth Wallet" />
-    <meta property="og:description" content="Create an identity, receive payments and prepare post-quantum transactions on Hegota." />
+    <meta
+      property="og:description"
+      content="Create an identity, receive payments and prepare post-quantum transactions on Hegota."
+    />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ghostwallet.my/lab.html" />
     <meta property="og:site_name" content="GHOST" />
     <meta property="og:image" content="https://ghostwallet.my/og.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="GHOST: Stealth addresses. Post-quantum spending." />
+    <meta
+      property="og:image:alt"
+      content="GHOST: Stealth addresses. Post-quantum spending."
+    />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://ghostwallet.my/og.png" />
     <link rel="canonical" href="https://ghostwallet.my/lab.html" />
@@ -36,14 +42,18 @@
         ></a
       >
       <div class="rail-label">WALLET WORKSPACE</div>
-      <p class="site-return"><a href="./" target="_blank" rel="noopener noreferrer">Overview</a> · <a href="./docs.html" target="_blank" rel="noopener noreferrer">Technical guide</a></p>
+      <p class="site-return">
+        <a href="./" target="_blank" rel="noopener noreferrer">Overview</a> ·
+        <a href="./docs.html" target="_blank" rel="noopener noreferrer"
+          >Technical guide</a
+        >
+      </p>
       <nav aria-label="Workspace">
         <button data-tab="identity" aria-current="page">
           <span class="nav-icon">◎</span>Identity</button
         ><button data-tab="receive">
           <span class="nav-icon">◈</span>Receive</button
-        ><button data-tab="spend">
-          <span class="nav-icon">⌘</span>Spend</button
+        ><button data-tab="spend"><span class="nav-icon">⌘</span>Spend</button
         ><button data-tab="evidence">
           <span class="nav-icon">▤</span>Transaction evidence
         </button>
@@ -65,9 +75,7 @@
           <span class="research-pill">HEGOTA</span
           ><span class="top-label">Your keys. Your receiving addresses.</span>
         </div>
-        <button id="connect" class="button secondary">
-          Connect wallet
-        </button>
+        <button id="connect" class="button secondary">Connect wallet</button>
       </header>
       <main id="workspace" tabindex="-1">
         <div class="intro">
@@ -165,6 +173,8 @@
                 <div class="button-row">
                   <button id="copy-meta" class="button secondary">
                     Copy public meta-address</button
+                  ><button id="copy-paylink" class="button secondary">
+                    Copy payment link</button
                   ><button id="open-receive" class="button primary">
                     Generate a receiving address
                   </button>
@@ -244,8 +254,14 @@
                   spellcheck="false"
                 ></textarea
                 ><small
-                  >GHOST v3 account layout with a committed spending policy.</small
+                  >GHOST v3 account layout with a committed spending
+                  policy.</small
                 >
+                <p
+                  id="recipient-fingerprint"
+                  class="fingerprint-line"
+                  hidden
+                ></p>
               </div>
               <button id="generate" class="button primary">
                 Generate fresh stealth address
@@ -275,7 +291,8 @@
                     value="0.005"
                     autocomplete="off"
                   /><small
-                    >Cap: 0.01 ETH per transfer. Leave enough for the first-spend fee budget.</small
+                    >Cap: 0.01 ETH per transfer. Leave enough for the
+                    first-spend fee budget.</small
                   >
                 </div>
                 <button id="fund" class="button primary">
@@ -371,8 +388,8 @@
                   autocomplete="off"
                   spellcheck="false"
                 /><small
-                  >Use a fresh Hegota destination. Reusing destinations or combining outputs
-creates more links.</small
+                  >Use a fresh Hegota destination. Reusing destinations or
+                  combining outputs creates more links.</small
                 >
               </div>
               <div class="field-pair">
@@ -392,9 +409,9 @@ creates more links.</small
               <div class="callout">
                 <strong>Review your frame transaction.</strong>
                 <p>
-                  Check the receiving account, destination, amount and fee.
-                  The transaction plan shows each proof, deployment,
-                  verification and execution frame.
+                  Check the receiving account, destination, amount and fee. The
+                  transaction plan shows each proof, deployment, verification
+                  and execution frame.
                 </p>
               </div>
               <button id="prepare" class="button primary">
@@ -416,15 +433,15 @@ creates more links.</small
                 </p>
                 <label class="consent"
                   ><input type="checkbox" id="spend-consent" /><span
-                    >I reviewed the destination, amount and maximum fee. I authorize this
-transaction.</span
+                    >I reviewed the destination, amount and maximum fee. I
+                    authorize this transaction.</span
                   ></label
                 ><button id="broadcast" class="button primary" disabled>
                   Attempt Hegota spend
                 </button>
                 <p class="fine">
-                  Each approved attempt submits once. Follow the saved hash
-                  and check its receipt to track the payment.
+                  Each approved attempt submits once. Follow the saved hash and
+                  check its receipt to track the payment.
                 </p>
               </div>
               <div id="receipt-panel" hidden>
@@ -442,7 +459,8 @@ transaction.</span
                 <pre id="receipt-data"></pre>
               </div>
               <div class="scope-line">
-                Native-ETH spending uses the selected post-quantum account policy.
+                Native-ETH spending uses the selected post-quantum account
+                policy.
               </div>
             </section>
             <section class="panel tab-panel" id="tab-evidence" hidden>
@@ -453,8 +471,8 @@ transaction.</span
                 </div>
               </div>
               <p class="description">
-                GHOST combines hybrid payment discovery with a committed
-                account layout and native-ETH execution through Hegota frame
+                GHOST combines hybrid payment discovery with a committed account
+                layout and native-ETH execution through Hegota frame
                 transactions.
               </p>
               <div class="evidence-row">
@@ -462,8 +480,7 @@ transaction.</span
                 ><b>ERC-8441 · scheme 3 building blocks</b>
               </div>
               <div class="evidence-row">
-                <span>Account bootstrap</span
-                ><b>GHOST v3 · CREATE2 account</b>
+                <span>Account bootstrap</span><b>GHOST v3 · CREATE2 account</b>
               </div>
               <div class="evidence-row">
                 <span>GHOST flow</span
@@ -499,9 +516,9 @@ transaction.</span
                 </tbody>
               </table>
               <p class="fine">
-                The 385,184 total includes the calldata floor on the
-                5,746-byte proof input. GHOST calculates each plan’s fee budget
-                from the current account and transaction inputs.
+                The 385,184 total includes the calldata floor on the 5,746-byte
+                proof input. GHOST calculates each plan’s fee budget from the
+                current account and transaction inputs.
               </p>
               <div class="sources">
                 <a
@@ -533,11 +550,11 @@ transaction.</span
               </div>
               <h3>GHOST capability check</h3>
               <p class="fine">
-                On 17 December 2026, GHOST’s v3 PQ-only account was deployed
-                and spent in one four-frame transaction in block 22,422. The
+                On 17 December 2026, GHOST’s v3 PQ-only account was deployed and
+                spent in one four-frame transaction in block 22,422. The
                 destination received 0.0001 ETH. All frames, committed code,
-                native transfer log and balance accounting were verified.
-                Total gas: 903,666.
+                native transfer log and balance accounting were verified. Total
+                gas: 903,666.
               </p>
               <a
                 href="./data/ghost-roundtrip.json"
@@ -561,9 +578,8 @@ transaction.</span
                   safe so you can restore your identity and receiving accounts.
                 </li>
                 <li>
-                  GHOST pins the
-                  Hegota-compatible 36-byte public-key / 5,646-byte signature
-                  profile.
+                  GHOST pins the Hegota-compatible 36-byte public-key /
+                  5,646-byte signature profile.
                 </li>
                 <li>
                   Check the frame receipts, transfer evidence and balances
@@ -582,9 +598,7 @@ transaction.</span
               <div class="context-status" id="session-state">
                 No identity loaded
               </div>
-              <p id="session-fingerprint">
-                Create a recipient to begin.
-              </p>
+              <p id="session-fingerprint">Create a recipient to begin.</p>
               <dl>
                 <div>
                   <dt>Network</dt>
@@ -622,8 +636,8 @@ transaction.</span
             <section class="context-card subtle">
               <h3>Follow the account lifecycle</h3>
               <p>
-                Create a fresh address, recognize its payment envelope and
-                spend through a proof-authorized frame transaction.
+                Create a fresh address, recognize its payment envelope and spend
+                through a proof-authorized frame transaction.
               </p>
               <button class="text-button" data-tab="evidence">
                 Explore transaction evidence
@@ -660,8 +674,8 @@ transaction.</span
       </p>
       <label class="consent"
         ><input type="checkbox" id="fund-consent" /><span
-          >I saved the recipient keys or am funding the intended recipient. I reviewed
-the receiving address and amount.</span
+          >I saved the recipient keys or am funding the intended recipient. I
+          reviewed the receiving address and amount.</span
         ></label
       ><button id="confirm-fund" class="button primary" disabled>
         Open wallet approval
