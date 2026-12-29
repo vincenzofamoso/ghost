@@ -8,7 +8,7 @@ The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap
 
 ## Install
 
-1. Download `ghost-wallet-extension-0.3.2.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.3.2).
+1. Download `ghost-wallet-extension-0.3.3.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.3.3).
 2. Extract the ZIP. Keep the extracted `ghost-wallet-extension` folder in a stable location.
 3. Open `chrome://extensions` in Chrome, or `brave://extensions` in Brave.
 4. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`.
@@ -30,7 +30,7 @@ The RAILGUN update preserves the existing vault schema, funding account derivati
 - Practice funding from your own account creates a public on-chain link to that receiving address. Stealth receiving is not a mixer: senders, amounts and withdrawals remain visible. The guide distinguishes public transfers from local ownership matching.
 - Connected websites must request permission before seeing the funding address. Review each transaction or signature in the extension approval tab. Disconnect sites from the wallet dashboard.
 - Use **History → Check transaction inclusion** to reconcile saved submissions. Unknown outcomes are not automatically retried. Balances and history refresh only when requested.
-- The wallet locks after five minutes without wallet activity by default (choose 1, 5, 15 or 30 minutes in the wallet) and on browser restart. Closing the popup keeps the unlocked session until that deadline. Use **Lock** to end it immediately.
+- The wallet locks after five minutes without wallet activity by default (choose 1, 5, 15 or 30 minutes in the wallet) on browser restart, when the screen locks, and after 12 hours at most. Repeated wrong passwords add a growing wait. Closing the popup keeps the unlocked session until that deadline. Use **Lock** to end it immediately.
 
 The native transfer limit is **0.01 ETH**, with a **0.005 ETH** maximum fee budget. The funding account uses conventional Ethereum signatures; GHOST stealth accounts use the pinned GHOST signing flow. Read [security and recovery](docs/security.md) before funding, including phrase-only recovery limits and the independent-audit status.
 
