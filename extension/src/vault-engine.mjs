@@ -1,3 +1,4 @@
+import { cleanLabel, validLabels } from "./labels.mjs";
 import { generateMnemonic, validateMnemonic } from "@scure/bip39";
 import { wordlist } from "@scure/bip39/wordlists/english.js";
 import { mnemonicToAccount } from "viem/accounts";
@@ -105,6 +106,13 @@ export class VaultEngine {
     if (backupChain !== CHAIN_ID)
       fail("This backup belongs to a different wallet network");
     payload.chainId = backupChain;
+    if (
+      !validLabels(
+        payload.labels,
+        payload.outputs.map((e) => String(e?.stealthAddress ?? "")),
+      )
+    )
+      fail("Unsupported or malformed wallet backup");
     for (const h of payload.history)
       if (
         !h ||
@@ -282,6 +290,7 @@ export class VaultEngine {
       history: this.payload.history.map(({ raw, ...x }) => x),
       signatures: this.payload.signatures,
       scannedTo: this.payload.scanCursor ?? null,
+      labels: { ...(this.payload.labels ?? {}) },
     };
   }
   async reveal(password, envelope) {
@@ -389,6 +398,30 @@ export class VaultEngine {
       head: String(head),
       done: start > head,
     };
+  }
+  async setLabel(address, value) {
+    this.requireOpen();
+    const key = String(address).toLowerCase();
+    if (
+      !this.payload.outputs.some(
+        (e) => String(e.stealthAddress).toLowerCase() === key,
+      )
+    )
+      fail("Labels can only be set on your receiving accounts");
+    const label = cleanLabel(value),
+      previous = this.payload.labels;
+    const next = { ...(previous ?? {}) };
+    if (label) next[key] = label;
+    else delete next[key];
+    this.payload.labels = next;
+    try {
+      await this.save();
+    } catch (e) {
+      this.payload.labels = previous;
+      if (previous === undefined) delete this.payload.labels;
+      throw e;
+    }
+    return label;
   }
   async saveOutputs(previous) {
     try {

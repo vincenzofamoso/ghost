@@ -34,6 +34,7 @@ self.onmessage = ({ data }) => {
           "reveal",
           "generate",
           "importEnvelope",
+          "setLabel",
           "scan",
           "balances",
           "prepareFunding",

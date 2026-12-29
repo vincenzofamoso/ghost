@@ -19,6 +19,7 @@ import {
   signingSlots,
   slotMessage,
 } from "./identity.mjs";
+import { LABEL_MAX, historyCsv } from "./labels.mjs";
 import { RAILGUN_DOCS } from "./railgun-policy.mjs";
 const app = document.querySelector("#app"),
   approval = new URL(location.href).searchParams.get("approval");
@@ -168,6 +169,37 @@ async function run(fn) {
     for (const b of app.querySelectorAll("button"))
       b.disabled = b.dataset.unavailable === "true";
   }
+}
+function labelEditor(addr, current) {
+  const wrap = el("div", undefined, "label-editor"),
+    input = el("input");
+  input.maxLength = LABEL_MAX;
+  input.value = current;
+  input.placeholder = "Private label, e.g. Client invoice";
+  input.setAttribute("aria-label", "Label for " + addr);
+  const save = button(
+    current ? "Rename" : "Add label",
+    async () => {
+      const label = await api("setLabel", addr, input.value);
+      await refresh();
+      message(
+        label
+          ? `Labelled "${label}". Labels stay in your encrypted wallet and are never published.`
+          : "Label removed.",
+      );
+    },
+    "quiet",
+  );
+  wrap.append(input, save);
+  return wrap;
+}
+function downloadText(name, body, type) {
+  const url = URL.createObjectURL(new Blob([body], { type }));
+  const a = el("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 function download(name, data) {
   const url = URL.createObjectURL(
@@ -744,8 +776,9 @@ function home() {
   for (const o of w.outputs)
     app.append(
       card(
-        "Receiving account",
+        w.labels?.[o.address.toLowerCase()] || "Receiving account",
         address(o.address),
+        labelEditor(o.address, w.labels?.[o.address.toLowerCase()] ?? ""),
         ...balanceView(o.address),
         row(
           button("Fund", () => send(w.address, false, o.address)),
@@ -1496,6 +1529,28 @@ function history() {
     ),
   );
   if (!status.wallet.history.length) app.append(text("No transactions yet."));
+  else
+    app.append(
+      row(
+        button(
+          "Export CSV",
+          () => {
+            downloadText(
+              "ghost-transactions.csv",
+              historyCsv(status.wallet.history, status.wallet.labels, EXPLORER),
+              "text/csv",
+            );
+            message(
+              "Exported " +
+                status.wallet.history.length +
+                " transactions with your labels. The file is not encrypted.",
+            );
+          },
+          "quiet",
+        ),
+      ),
+    );
+  const labelOf = (a) => status.wallet.labels?.[String(a).toLowerCase()];
   for (const h of status.wallet.history) {
     const link = el("a", h.hash);
     link.href = EXPLORER + "/tx/" + h.hash;
@@ -1510,6 +1565,8 @@ function history() {
             : "Funding account transaction",
         ),
         text(eth(h.value) + " ETH"),
+        ...(labelOf(h.from) ? [text("From " + labelOf(h.from), "muted")] : []),
+        ...(labelOf(h.to) ? [text("To " + labelOf(h.to), "muted")] : []),
         address(h.to),
         link,
         ...(h.kind === "stealth" && h.frameSteps

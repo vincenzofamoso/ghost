@@ -488,3 +488,12 @@ a:focus-visible {
 .auto-lock select {
   width: auto;
 }
+
+.label-editor {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.label-editor input {
+  flex: 1;
+}

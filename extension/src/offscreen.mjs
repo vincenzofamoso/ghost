@@ -88,6 +88,7 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
     "reveal",
     "generate",
     "importEnvelope",
+    "setLabel",
     "scan",
     "balances",
     "prepareFunding",

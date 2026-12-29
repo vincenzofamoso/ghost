@@ -265,6 +265,49 @@ try {
   await wallet.getByRole("button", { name: "Wallet", exact: true }).click();
   await wallet.getByRole("button", { name: "New receiving address" }).click();
   await wallet.getByRole("button", { name: "Save envelope" }).waitFor();
+  await check("receiving accounts take private labels", async () => {
+    await wallet
+      .getByLabel(/^Label for /)
+      .first()
+      .fill("Client invoice");
+    await wallet.getByRole("button", { name: "Add label" }).first().click();
+    await wallet.getByRole("heading", { name: "Client invoice" }).waitFor();
+  });
+  await check("history exports as CSV with labels", async () => {
+    await wallet
+      .getByRole("button", { name: "History", exact: true })
+      .click()
+      .catch(() => {});
+    const s = await call(wallet, "status");
+    if (!s.wallet.history.length) throw Error("No history to export");
+    await wallet.evaluate(() => {
+      window.__csv = null;
+      const orig = URL.createObjectURL;
+      URL.createObjectURL = (b) => {
+        b.text().then((t) => (window.__csv = t));
+        return orig(b);
+      };
+    });
+    const opened = await wallet
+      .getByRole("button", { name: "Export CSV" })
+      .isVisible()
+      .catch(() => false);
+    if (!opened) {
+      await wallet
+        .getByRole("button", { name: /transaction history/i })
+        .first()
+        .click();
+    }
+    await wallet.getByRole("button", { name: "Export CSV" }).click();
+    const csv = await wallet.waitForFunction(() => window.__csv);
+    const t = await csv.jsonValue();
+    if (
+      !t.startsWith("time_utc,type,state,from") ||
+      t.trim().split("\r\n").length < 2
+    )
+      throw Error("Unexpected CSV");
+    await wallet.getByRole("button", { name: "Wallet", exact: true }).click();
+  });
   const before = await call(wallet, "status"),
     backup = await call(wallet, "backup");
   await call(wallet, "reset", password);
@@ -275,6 +318,8 @@ try {
     async () => {
       assert.equal(after.wallet.address, before.wallet.address);
       assert.deepEqual(after.wallet.outputs, before.wallet.outputs);
+      assert.deepEqual(after.wallet.labels, before.wallet.labels);
+      assert.equal(Object.values(after.wallet.labels)[0], "Client invoice");
       assert.equal(after.wallet.history.length, 2);
       assert.deepEqual(after.permissions, []);
     },

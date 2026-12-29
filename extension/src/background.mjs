@@ -288,6 +288,7 @@ async function ui(m) {
       "summary",
       "generate",
       "importEnvelope",
+      "setLabel",
       "scan",
       "balances",
       "prepareFunding",
