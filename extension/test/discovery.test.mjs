@@ -106,10 +106,10 @@ test("later scans resume after the saved cursor and never rescan", async () => {
 });
 
 test("long histories are scanned in bounded calls until done", async () => {
-  const c = chain(40_000);
+  const c = chain(100_000);
   await c.engine.create(password, mnemonic, 1);
   const o = generateOutput(c.engine.owner.meta);
-  c.logs.push(announcement(o.envelope, 39_000));
+  c.logs.push(announcement(o.envelope, 99_000));
   let r,
     calls = 0,
     found = 0;
@@ -121,7 +121,7 @@ test("long histories are scanned in bounded calls until done", async () => {
   } while (!r.done);
   assert.equal(calls, 3);
   assert.equal(found, 1);
-  contiguous(c.ranges, 0, 40_000);
+  contiguous(c.ranges, 0, 100_000);
 });
 
 test("a newly generated wallet starts discovery at its creation block", async () => {
@@ -149,4 +149,54 @@ test("the saved cursor survives a restore and a malformed cursor is rejected", a
     ),
     /malformed wallet backup/,
   );
+});
+
+test("chunks are fetched concurrently, at most six at a time", async () => {
+  const c = chain(60_000);
+  await c.engine.create(password, mnemonic, 1);
+  const base = c.engine.rpc;
+  let live = 0,
+    peak = 0;
+  c.engine.rpc = async (m, p) => {
+    if (m !== "eth_getLogs") return base(m, p);
+    live++;
+    peak = Math.max(peak, live);
+    await new Promise((r) => setTimeout(r, 5));
+    live--;
+    return base(m, p);
+  };
+  let r;
+  do r = await c.engine.scan();
+  while (!r.done);
+  assert.equal(peak, 6);
+  contiguous(c.ranges, 0, 60_000);
+});
+
+test("a failed chunk keeps earlier progress and the next scan retries from it", async () => {
+  const c = chain(30_000);
+  await c.engine.create(password, mnemonic, 1);
+  const o = generateOutput(c.engine.owner.meta);
+  c.logs.push(
+    announcement(o.envelope, 1_000),
+    announcement(generateOutput(c.engine.owner.meta).envelope, 20_000),
+  );
+  const base = c.engine.rpc;
+  let failFrom = 8192;
+  c.engine.rpc = async (m, p) => {
+    if (m === "eth_getLogs" && Number(BigInt(p[0].fromBlock)) === failFrom)
+      throw Error("RPC timeout");
+    return base(m, p);
+  };
+  const first = await c.engine.scan();
+  assert.equal(first.done, false);
+  assert.equal(first.to, "8191");
+  assert.equal(first.found, 1);
+  assert.equal(c.engine.summary().scannedTo, "8191");
+  await assert.rejects(c.engine.scan(), /RPC timeout/);
+  assert.equal(c.engine.summary().scannedTo, "8191");
+  failFrom = -1;
+  const second = await c.engine.scan();
+  assert.equal(second.from, "8192");
+  assert.equal(second.done, true);
+  assert.equal(second.found, 1);
 });

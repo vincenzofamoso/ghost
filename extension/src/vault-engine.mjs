@@ -41,8 +41,11 @@ import { frameSteps } from "./journey.mjs";
 import { RailgunController } from "./railgun-controller.mjs";
 
 const SCHEMA = "ghost/extension-wallet/v1";
-const SCAN_CHUNK = 2048n,
-  SCAN_CHUNKS_PER_CALL = 8;
+// Chunks are fetched concurrently but applied in block order, and the
+// cursor only advances over a contiguous run of successful chunks.
+export const SCAN_CHUNK = 2048n,
+  SCAN_CHUNKS_PER_CALL = 24,
+  SCAN_PARALLEL = 6;
 const announcerAbi = parseAbi([
   "event Announcement(uint256 indexed schemeId,address indexed stealthAddress,address indexed caller,bytes ephemeralPubKey,bytes metadata)",
 ]);
@@ -341,19 +344,41 @@ export class VaultEngine {
     let found = 0;
     const previous = this.payload.outputs.slice(),
       previousCursor = this.payload.scanCursor;
-    for (let i = 0; i < SCAN_CHUNKS_PER_CALL && start <= head; i++) {
-      const end =
-        start + SCAN_CHUNK - 1n > head ? head : start + SCAN_CHUNK - 1n;
+    const ranges = [];
+    for (
+      let s = start;
+      ranges.length < SCAN_CHUNKS_PER_CALL && s <= head;
+      s += SCAN_CHUNK
+    )
+      ranges.push([s, s + SCAN_CHUNK - 1n > head ? head : s + SCAN_CHUNK - 1n]);
+    const fetchChunk = async ([a, b]) => {
       const logs = await this.rpc("eth_getLogs", [
         {
           address: ANNOUNCER,
-          fromBlock: toHex(start),
-          toBlock: toHex(end),
+          fromBlock: toHex(a),
+          toBlock: toHex(b),
           topics: [topic, toHex(EXPERIMENTAL_SCHEME, { size: 32 })],
         },
       ]);
       if (!Array.isArray(logs) || logs.length > 1000)
         fail("Announcement response is too large");
+      return logs;
+    };
+    const results = [];
+    for (let i = 0; i < ranges.length; i += SCAN_PARALLEL) {
+      const batch = await Promise.allSettled(
+        ranges.slice(i, i + SCAN_PARALLEL).map(fetchChunk),
+      );
+      results.push(...batch);
+      if (batch.some((r) => r.status === "rejected")) break;
+    }
+    for (let i = 0; i < results.length; i++) {
+      if (results[i].status === "rejected") {
+        if (i === 0) throw results[i].reason;
+        break;
+      }
+      const end = ranges[i][1],
+        logs = results[i].value;
       for (const log of logs) {
         try {
           const { args } = decodeEventLog({ abi: announcerAbi, ...log });
