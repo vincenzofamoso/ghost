@@ -1223,3 +1223,15 @@ table,
     padding-left: 22px;
   }
 }
+
+.fingerprint-line {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+  color: var(--muted, #a9b3ac);
+}
+.fingerprint-line[data-state="ok"] {
+  color: #ffa375;
+}
+.fingerprint-line[data-state="invalid"] {
+  color: #ff7a6b;
+}
