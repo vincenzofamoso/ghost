@@ -143,7 +143,7 @@ function encrypted(v) {
     v.schema !== "ghost/encrypted-research-backup/v1" ||
     v.cipher !== "AES-256-GCM" ||
     v.kdf !== "PBKDF2-SHA256" ||
-    v.iterations !== 260000 ||
+    ![600000, 260000].includes(v.iterations) ||
     !/^0x[0-9a-f]{32}$/i.test(v.salt) ||
     !/^0x[0-9a-f]{24}$/i.test(v.iv) ||
     !/^0x(?:[0-9a-f]{2}){16,600000}$/i.test(v.ciphertext) ||
@@ -274,7 +274,8 @@ async function ui(m) {
       encrypted(vault);
       const result = await host("unlock", [vault, password], true);
       try {
-        await chrome.storage.local.set({ vault });
+        // An upgraded backup was already re-sealed and stored by the vault.
+        if (!result?.kdfUpgraded) await chrome.storage.local.set({ vault });
       } catch (e) {
         await lock();
         throw e;

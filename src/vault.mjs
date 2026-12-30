@@ -1,5 +1,12 @@
 import { bytesToHex, hexToBytes } from "viem";
-async function key(password, salt, usages) {
+// OWASP 2023 guidance for PBKDF2-HMAC-SHA256. Envelopes sealed before 0.3.4
+// used 260,000 iterations; they still open and are re-sealed on unlock.
+export const KDF_ITERATIONS = 600000;
+export const LEGACY_KDF_ITERATIONS = 260000;
+export const ACCEPTED_KDF_ITERATIONS = [KDF_ITERATIONS, LEGACY_KDF_ITERATIONS];
+export const needsKdfUpgrade = (envelope) =>
+  envelope?.iterations !== KDF_ITERATIONS;
+async function key(password, salt, usages, iterations = KDF_ITERATIONS) {
   if (
     typeof password !== "string" ||
     password.length < 12 ||
@@ -14,7 +21,7 @@ async function key(password, salt, usages) {
     ["deriveKey"],
   );
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt, iterations: 260000, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
     material,
     { name: "AES-GCM", length: 256 },
     false,
@@ -30,7 +37,7 @@ export async function seal(payload, password) {
     return {
       schema: "ghost/encrypted-research-backup/v1",
       kdf: "PBKDF2-SHA256",
-      iterations: 260000,
+      iterations: KDF_ITERATIONS,
       cipher: "AES-256-GCM",
       salt: bytesToHex(salt),
       iv: bytesToHex(iv),
@@ -57,7 +64,7 @@ export async function seal(payload, password) {
 export async function unseal(envelope, password) {
   if (
     envelope?.schema !== "ghost/encrypted-research-backup/v1" ||
-    envelope.iterations !== 260000 ||
+    !ACCEPTED_KDF_ITERATIONS.includes(envelope.iterations) ||
     envelope.kdf !== "PBKDF2-SHA256" ||
     envelope.cipher !== "AES-256-GCM" ||
     !/^0x[0-9a-f]{32}$/i.test(envelope.salt) ||
@@ -68,7 +75,12 @@ export async function unseal(envelope, password) {
     throw Error("Invalid GHOST encrypted backup.");
   let plain;
   try {
-    const k = await key(password, hexToBytes(envelope.salt), ["decrypt"]);
+    const k = await key(
+      password,
+      hexToBytes(envelope.salt),
+      ["decrypt"],
+      envelope.iterations,
+    );
     plain = new Uint8Array(
       await crypto.subtle.decrypt(
         {

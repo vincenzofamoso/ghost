@@ -9,8 +9,8 @@
     "test": "node --test test/*.test.mjs",
     "test:browser": "node scripts/browser.mjs",
     "test:transfers": "node scripts/transfers.mjs",
-    "format:check": "prettier --check src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs",
-    "format": "prettier --write src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs",
+    "format:check": "prettier --check src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/kdf.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs",
+    "format": "prettier --write src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/kdf.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs",
     "test:railgun": "node scripts/railgun-browser.mjs",
     "railgun:readiness": "node scripts/railgun-readiness.mjs",
     "source": "python3 scripts/source.py"

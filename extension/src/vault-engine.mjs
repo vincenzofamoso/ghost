@@ -26,7 +26,7 @@ import {
   FACTORY_CODE_HASH,
 } from "./core/account.mjs";
 import { makePlan } from "./core/frames.mjs";
-import { seal, unseal } from "./core/vault.mjs";
+import { needsKdfUpgrade, seal, unseal } from "./core/vault.mjs";
 import {
   rpcClient,
   assertDevnet,
@@ -236,7 +236,15 @@ export class VaultEngine {
   }
   async unlock(envelope, password) {
     await this.load(await unseal(envelope, password), password);
-    return this.summary();
+    // Re-seal vaults from older releases with the current KDF strength.
+    // A failed upgrade leaves the readable legacy vault in place.
+    let kdfUpgraded = false;
+    if (needsKdfUpgrade(envelope))
+      try {
+        await this.save();
+        kdfUpgraded = true;
+      } catch {}
+    return { ...this.summary(), kdfUpgraded };
   }
   lock() {
     this.railgunController.close().catch(() => {});
