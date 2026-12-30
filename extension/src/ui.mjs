@@ -748,7 +748,7 @@ function locked() {
           await api("unlock", pw.input.value);
           await refresh();
         },
-        "primary",
+        status.passkey ? "quiet" : "primary",
       ),
       text(
         `Locks after ${(status.autoLockMinutes ?? 5) === 1 ? "1 minute" : (status.autoLockMinutes ?? 5) + " minutes"} without wallet activity and when the browser restarts.`,
