@@ -4,6 +4,11 @@ A Chrome/Brave extension with an encrypted local vault, its own Hegota funding a
 
 This is the extension package in the [public GHOST repository](https://github.com/vincenzofamoso/ghost). The website, web wallet and protocol implementation live at the repository root; extension development and releases are maintained here.
 
+This source revision adds a [separate devnet-1 wallet page](docs/devnet1.md),
+opened from the footer. It has its own encrypted-file recovery and new profile;
+the existing vault and website provider remain on devnet-0. The v0.3.0 archive
+linked below predates this feature.
+
 The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap proposal](https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803). Its spend-time disclosure is part of that design: spending reveals the claim key and links the spent output to the published receiving identity. [Proposal scope and coverage](docs/proposal-scope.md) records the implemented paths and remaining work.
 
 ## Install

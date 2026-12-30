@@ -29,3 +29,10 @@ profile separately from Sirius's ML-KEM-1024 synthetic fixture profile. Both run
 through the browser worker with explicit profile and provenance labels. This is
 fixture compatibility evidence; existing wallets keep their original derivation
 and account version.
+
+The [separate devnet-1 profile](devnet-1.md) uses the deployed network's new
+signing/proof format, ML-KEM-1024 discovery and an explicit new GHOST account.
+It does not migrate old outputs or claim the reference account's derivation.
+Its independent transaction-vector verification and read-only acceptance tests
+are separate from the historical devnet-0 funded result; a GHOST devnet-1 funded
+round trip remains unmeasured.

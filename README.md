@@ -6,6 +6,12 @@ The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap
 
 Public repository: `vincenzofamoso/ghost`. No shared signer, production wallet keys, mainnet operation or autonomous agent service.
 
+This source revision also includes a separate [Hegota devnet-1 wallet](docs/devnet-1.md)
+at `devnet1.html`, available from the original wallet and packaged extension.
+It uses the updated signing/proof format and its own encrypted backups. Existing
+devnet-0 wallets remain on their original profile. Devnet-1 funded inclusion is
+not yet measured; the linked extension release predates this addition.
+
 ## Browser extension
 
 The Chrome/Brave extension lives in [extension/](extension/) alongside the website, web wallet and protocol code. Its encrypted local vault, funding account, stealth receiving, faucet, visual guide and website approval flow are maintained in this repository.
@@ -52,7 +58,9 @@ The overview and guide load no cryptographic worker, connect no wallet and make 
 - Counterfactual CREATE2 addresses using an original GHOST account prefix, full-address recipient scanning and source-pinned factory code.
 - PQ-only and AND hybrid frame plans with real leanSPHINCS signing/verification in a browser worker.
 - Installed-wallet test funding, optional experimental ERC-5564 announcements, bounded discovery scans and explicit balance checks.
-- Encrypted research backups; no browser storage, telemetry or server key custody.
+- Encrypted research backups; no telemetry or server key custody. Web keys stay
+  in worker memory; the separate devnet-1 page saves public submission records
+  locally for reconciliation.
 - A same-origin, method-limited devnet relay with no keys, needed because the public RPC omits browser CORS headers.
 - Reth preflight with a corrupt-proof control, one-shot type-6 spends, explicit research consent, local hashes, native-transfer evidence and block-boundary balance checks.
 - Scope-aware evidence, primary source links and recorded capability failures.

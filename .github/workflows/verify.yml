@@ -21,6 +21,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm audit
       - run: npm test
+      - run: npm run test:devnet1:browser
+      - run: npm run test:interop:browser
       - run: npm run build
       - name: Browser workflows
         env:

@@ -30,6 +30,7 @@ jobs:
       - run: npm run source
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - run: npm run test:devnet1
       - run: npm run test:railgun
       - run: npm run test:transfers
       - uses: actions/upload-artifact@v4
