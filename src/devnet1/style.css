@@ -1,0 +1,82 @@
+.devnet1 .topbar {
+  position: static;
+  padding: 24px 5vw;
+}
+.devnet1 main {
+  max-width: 1300px;
+  margin: auto;
+  padding: 40px 5vw;
+}
+.devnet1 h1 {
+  font-size: clamp(40px, 6vw, 76px);
+}
+.devnet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 32px 0;
+}
+.devnet1 .panel {
+  padding: 28px;
+  min-width: 0;
+}
+.devnet1 textarea,
+.devnet1 input:not([type="checkbox"]),
+.devnet1 select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 10px 0 18px;
+}
+.devnet1 label {
+  display: block;
+  margin-top: 16px;
+}
+.devnet1 input[type="checkbox"] {
+  width: auto;
+  margin-right: 8px;
+}
+.devnet1 input[type="file"] {
+  font-size: 12px;
+}
+.devnet1 .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.devnet1 .actions label {
+  margin: 0;
+}
+.devnet1 .button {
+  margin-top: 10px;
+}
+.devnet1 p,
+.devnet1 code {
+  overflow-wrap: anywhere;
+}
+.devnet1 #status {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.devnet1 .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 760px) {
+  .devnet-grid {
+    grid-template-columns: 1fr;
+  }
+  .devnet1 .topbar {
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .devnet1 .panel {
+    padding: 20px;
+  }
+  .devnet1 main {
+    padding-top: 24px;
+  }
+}

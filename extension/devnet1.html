@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Devnet-1 wallet | GHOST</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./src/devnet1-base.css" />
+    <link rel="stylesheet" href="./src/core/devnet1/style.css" />
+    <script type="module" src="./src/core/devnet1/main.mjs"></script>
+  </head>
+  <body class="devnet1">
+    <a class="skip" href="#workspace">Skip to wallet</a>
+    <header class="topbar">
+      <a class="brand" href="./wallet.html"
+        ><img src="./mark.svg" width="40" height="40" alt="" /><span
+          >GHOST</span
+        ></a
+      ><span class="research-pill">HEGOTA DEVNET-1 · TEST ETH</span>
+    </header>
+    <main id="workspace" tabindex="-1">
+      <p class="eyebrow">A SEPARATE WALLET PROFILE</p>
+      <h1>Meet devnet-1.</h1>
+      <p class="lead">
+        Create, receive, discover and spend with the updated network. Restore
+        your encrypted backup to recover the same addresses.
+      </p>
+      <div class="risk-banner">
+        <p>
+          <strong>Experimental test network.</strong> Use test ETH only. This
+          profile uses ML-KEM-1024 discovery and the new leanSPHINCS signer. It
+          is GHOST’s own account design, not the proposal’s reference account.
+          Spending reveals your public claim key and links outputs spent under
+          that key.
+        </p>
+      </div>
+      <p>
+        <a href="./wallet.html">Open your original devnet-0 wallet</a> ·
+        <a id="faucet" target="_blank" rel="noopener noreferrer"
+          >Devnet-1 faucet ↗</a
+        >
+      </p>
+      <p id="status" role="status" aria-live="polite">
+        No identity loaded. Keep backups for each network separately.
+      </p>
+      <div class="devnet-grid">
+        <section class="panel">
+          <p class="eyebrow">01 / IDENTITY & RECOVERY</p>
+          <h2>Your keys</h2>
+          <div class="actions">
+            <button id="create" class="button">Create devnet-1 identity</button
+            ><button id="clear" class="button secondary">Clear session</button>
+          </div>
+          <p id="fingerprint">No identity loaded</p>
+          <label for="meta">Your public meta-address</label
+          ><textarea id="meta" readonly rows="3" spellcheck="false"></textarea>
+          <label for="password">Backup passphrase (12–256 characters)</label
+          ><input
+            id="password"
+            type="password"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="256"
+          />
+          <div class="actions">
+            <button id="backup" class="button secondary">
+              Export encrypted backup</button
+            ><label class="button secondary" for="restore">Restore backup</label
+            ><input id="restore" type="file" accept=".ghost,application/json" />
+          </div>
+          <p id="backup-state">No backup exported this session.</p>
+        </section>
+        <section class="panel">
+          <p class="eyebrow">02 / RECEIVE & DISCOVER</p>
+          <h2>A fresh receiving address</h2>
+          <label for="recipient">Recipient’s devnet-1 meta-address</label
+          ><textarea id="recipient" rows="3" spellcheck="false"></textarea>
+          <div class="actions">
+            <button id="own" class="button secondary">Use my identity</button
+            ><button id="generate" class="button">Generate address</button>
+          </div>
+          <p id="receiving">
+            Save the discovery envelope and share it with the recipient.
+          </p>
+          <button id="envelope-download" class="button secondary">
+            Save discovery envelope
+          </button>
+          <label for="envelope">Discover from an envelope</label
+          ><textarea
+            id="envelope"
+            rows="3"
+            placeholder="Paste the public discovery-envelope JSON"
+            spellcheck="false"
+          ></textarea>
+          <button id="scan" class="button secondary">Discover payment</button>
+          <p>
+            Send only devnet-1 test ETH to the generated address. The
+            meta-address is not a payment address.
+          </p>
+        </section>
+        <section class="panel">
+          <p class="eyebrow">03 / REVIEW & SPEND</p>
+          <h2>Approve a payment</h2>
+          <label for="outputs">Your discovered address</label
+          ><select id="outputs"></select>
+          <button id="refresh" class="button secondary">
+            Refresh test ETH balance
+          </button>
+          <p id="balance">Balance not checked.</p>
+          <label for="destination">Destination address</label
+          ><input
+            id="destination"
+            spellcheck="false"
+            autocomplete="off"
+            placeholder="0x…"
+          />
+          <label for="amount">Amount in test ETH (maximum 0.01)</label
+          ><input
+            id="amount"
+            inputmode="decimal"
+            value="0.0001"
+            autocomplete="off"
+          />
+          <button id="prepare" class="button">Prepare & check payment</button>
+          <p id="review">
+            Nothing prepared. Maximum fee budget: 0.002 test ETH. Export an
+            updated backup after signing.
+          </p>
+          <label
+            ><input id="consent" type="checkbox" /> I reviewed the destination,
+            amount and fee budget. Submit this devnet-1 test transaction
+            once.</label
+          >
+          <button id="send" class="button">Submit reviewed payment</button>
+        </section>
+        <section class="panel">
+          <p class="eyebrow">04 / TRANSACTION EVIDENCE</p>
+          <h2>Verify the result</h2>
+          <p id="attempt">No submitted payment recorded.</p>
+          <button id="inspect" class="button secondary">
+            Check latest payment receipt
+          </button>
+          <p id="result">
+            A returned hash is not proof of payment. GHOST checks every frame,
+            the account runtime and the native transfer event.
+          </p>
+          <p>
+            Submission records stay on this browser. Keys stay in the worker
+            until you clear the session. Downloaded encrypted backups are your
+            recovery method.
+          </p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

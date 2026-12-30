@@ -1,8 +1,10 @@
 import http from "node:http";
 export const UPSTREAM = "https://rpc.hegota-devnet-0.ethpandaops.io";
+export const DEVNET1_UPSTREAM = "https://rpc.hegota-devnet-1.ethpandaops.io";
 const ALLOWED = new Set([
   "eth_chainId",
   "eth_blockNumber",
+  "eth_getBlockByNumber",
   "eth_getBalance",
   "eth_getCode",
   "eth_getTransactionCount",
@@ -69,12 +71,12 @@ const uint = (b) => {
   if (!Buffer.isBuffer(b) || b.length > 32) throw Error("Invalid integer");
   return b.length ? BigInt("0x" + b.toString("hex")) : 0n;
 };
-function validateFrameCall(p) {
+function validateFrameCall(p, chainId) {
   const tx = p[0];
   const keys = ["type", "chainId", "nonce", "from", "frames", "maxFee", "maxPriorityFeePerGas"];
   if (p.length !== 2 || p[1] !== "latest" || !tx ||
       Object.keys(tx).some((k) => !keys.includes(k)) ||
-      tx.type !== "0x6" || tx.chainId !== "0x2a0f1895" ||
+      tx.type !== "0x6" || tx.chainId !== "0x" + chainId.toString(16) ||
       !address(tx.from) || !quantity(tx.nonce) ||
       !quantity(tx.maxFee) || BigInt(tx.maxFee) <= 0n || BigInt(tx.maxFee) > 5000000000000000n ||
       !quantity(tx.maxPriorityFeePerGas) || BigInt(tx.maxPriorityFeePerGas) > 100000000000n ||
@@ -86,14 +88,16 @@ function validateFrameCall(p) {
         !["0x0", "0x1", "0x2", "0x3"].includes(f.flags) || !address(f.target) ||
         !quantity(f.executionGas) || BigInt(f.executionGas) > 100000n ||
         !quantity(f.stateGas) || BigInt(f.stateGas) > 500000n || f.value !== "0x0" ||
-        typeof f.data !== "string" || !/^0x(?:[0-9a-f]{2}){0,6500}$/i.test(f.data))
+        typeof f.data !== "string" || !/^0x(?:[0-9a-f]{2}){0,7000}$/i.test(f.data) ||
+        (chainId === 705632405 && f.data.length > 13002))
       throw Error("Frame preflight exceeds research limits");
     if (f.mode === "0x2" && (f.target.toLowerCase() !== tx.from.toLowerCase() ||
         f.data.length !== 106 || BigInt("0x" + f.data.slice(42)) > 10000000000000000n))
       throw Error("Only capped native-ETH account calls are accepted");
   }
 }
-export function validate(request) {
+export function validate(request, chainId = 705632405) {
+  if (![705632405, 702633016].includes(chainId)) throw Error("Unsupported network");
   if (
     !request ||
     Array.isArray(request) ||
@@ -105,7 +109,9 @@ export function validate(request) {
     throw Error("Unsupported research RPC request");
   const p = request.params,
     m = request.method;
-  if (["eth_call", "eth_estimateGas"].includes(m)) validateFrameCall(p);
+  if (["eth_call", "eth_estimateGas"].includes(m)) validateFrameCall(p, chainId);
+  if (m === "eth_getBlockByNumber" && !(p.length === 2 && p[0] === "0x0" && p[1] === false))
+    throw Error("Only genesis identity reads are available");
   if (["eth_chainId", "eth_blockNumber"].includes(m) && p.length !== 0)
     throw Error("Unexpected parameters");
   if (
@@ -161,7 +167,7 @@ export function validate(request) {
       throw Error("Simulation budgets exceed research limits");
     if (
       tx.type !== "0x6" ||
-      BigInt(tx.chainId) !== 705632405n ||
+      BigInt(tx.chainId) !== BigInt(chainId) ||
       !Array.isArray(tx.frames) ||
       tx.frames.length > 5
     )
@@ -179,7 +185,7 @@ export function validate(request) {
     if (
       !Array.isArray(tx) ||
       tx.length !== 7 ||
-      uint(tx[0]) !== 705632405n ||
+      uint(tx[0]) !== BigInt(chainId) ||
       !Array.isArray(tx[1]) ||
       tx[1].length ||
       !Buffer.isBuffer(tx[3]) ||
@@ -231,7 +237,7 @@ export function server(fetcher = fetch) {
       );
       return;
     }
-    if (req.method !== "POST" || req.url !== "/rpc") {
+    if (req.method !== "POST" || !["/rpc", "/rpc?network=devnet-1"].includes(req.url)) {
       res.writeHead(404);
       res.end("{}");
       return;
@@ -250,8 +256,9 @@ export function server(fetcher = fetch) {
         parts.push(chunk);
       }
       const body = JSON.parse(Buffer.concat(parts).toString("utf8"));
-      validate(body);
-      const response = await fetcher(UPSTREAM, {
+      const devnet1 = req.url === "/rpc?network=devnet-1";
+      validate(body, devnet1 ? 702633016 : 705632405);
+      const response = await fetcher(devnet1 ? DEVNET1_UPSTREAM : UPSTREAM, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-ERPC-Use-Upstream": "*reth*" },
         body: JSON.stringify(body),

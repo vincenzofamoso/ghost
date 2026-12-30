@@ -9,11 +9,12 @@
     "test": "node --test test/*.test.mjs",
     "test:browser": "node scripts/browser.mjs",
     "test:transfers": "node scripts/transfers.mjs",
-    "format:check": "prettier --check src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/kdf.test.mjs test/passkey.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs",
-    "format": "prettier --write src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/kdf.test.mjs test/passkey.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs",
+    "format:check": "prettier --check src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/kdf.test.mjs test/passkey.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs src/core/devnet1/*.mjs src/core/devnet1/*.css devnet1.html src/devnet1-base.css",
+    "format": "prettier --write src/*.mjs src/*.css scripts/*.mjs public/*.js test/vault.test.mjs test/kdf.test.mjs test/passkey.test.mjs test/policy.test.mjs test/stealth-engine.test.mjs vite.config.mjs wallet.html offscreen.html test/journey.test.mjs test/reconciliation.test.mjs test/railgun-*.test.mjs src/core/devnet1/*.mjs src/core/devnet1/*.css devnet1.html src/devnet1-base.css",
     "test:railgun": "node scripts/railgun-browser.mjs",
     "railgun:readiness": "node scripts/railgun-readiness.mjs",
-    "source": "python3 scripts/source.py"
+    "source": "python3 scripts/source.py",
+    "test:devnet1": "node scripts/devnet1-browser.mjs"
   },
   "dependencies": {
     "@hypertree/core": "https://npm.jsr.io/~/11/@jsr/hypertree__core/0.2.0.tgz",

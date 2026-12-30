@@ -23,6 +23,7 @@ export default defineConfig({
     target: "es2022",
     rollupOptions: {
       input: {
+        devnet1: fileURLToPath(new URL("./devnet1.html", import.meta.url)),
         wallet: fileURLToPath(new URL("./wallet.html", import.meta.url)),
         offscreen: fileURLToPath(new URL("./offscreen.html", import.meta.url)),
         background: fileURLToPath(

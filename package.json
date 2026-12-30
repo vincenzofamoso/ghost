@@ -16,7 +16,9 @@
     "test:extension": "npm --prefix extension test",
     "test:extension:browser": "npm --prefix extension run test:browser",
     "test:extension:transfers": "npm --prefix extension run test:transfers",
-    "test:extension:railgun": "npm --prefix extension run test:railgun"
+    "test:extension:railgun": "npm --prefix extension run test:railgun",
+    "test:devnet1:browser": "node scripts/devnet1-browser.mjs",
+    "probe:devnet1": "node scripts/devnet1-readonly.mjs"
   },
   "repository": {
     "type": "git",

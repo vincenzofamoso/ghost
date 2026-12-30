@@ -2,6 +2,7 @@ import { writeFile, mkdir, readFile, readdir } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { RPC_URL as rpc, CHAIN_ID } from "../src/config.mjs";
+import { RPC as devnet1Rpc } from "../src/core/devnet1/profile.mjs";
 import {
   RAILGUN_DEPLOYMENTS,
   requireRailgunProfile,
@@ -44,7 +45,11 @@ const manifest = {
   icons: { 128: "icon128.png" },
   permissions: ["storage", "offscreen", "idle"],
   host_permissions: [
-    ...new Set([rpc + "/*", ...httpsOrigins.map((u) => u + "/*")]),
+    ...new Set([
+      rpc + "/*",
+      devnet1Rpc + "/*",
+      ...httpsOrigins.map((u) => u + "/*"),
+    ]),
   ],
   background: { service_worker: "background.js", type: "module" },
   action: {
@@ -68,7 +73,7 @@ const manifest = {
     },
   ],
   content_security_policy: {
-    extension_pages: `script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' ${rpc} ${[...railgunOrigins].join(" ")}; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:;`,
+    extension_pages: `script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' ${rpc} ${devnet1Rpc} ${[...railgunOrigins].join(" ")}; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:;`,
   },
 };
 await writeFile("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
