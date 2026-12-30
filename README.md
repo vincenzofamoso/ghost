@@ -10,13 +10,13 @@ This source revision also includes a separate [Hegota devnet-1 wallet](docs/devn
 at `devnet1.html`, available from the original wallet and packaged extension.
 It uses the updated signing/proof format and its own encrypted backups. Existing
 devnet-0 wallets remain on their original profile. Devnet-1 funded inclusion is
-not yet measured; the linked extension release predates this addition.
+not yet measured. The separate profile is included in extension v0.4.0.
 
 ## Browser extension
 
 The Chrome/Brave extension lives in [extension/](extension/) alongside the website, web wallet and protocol code. Its encrypted local vault, funding account, stealth receiving, faucet, visual guide and website approval flow are maintained in this repository.
 
-**[Download the extension](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.3.0)** and follow the [installation and upgrade instructions](extension/README.md#install). Source, tests and packaging are public; no repository invitation is needed.
+**[Download the extension](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.4.0)** and follow the [installation and upgrade instructions](extension/README.md#install). Source, tests and packaging are public; no repository invitation is needed.
 
 To build it from the repository root:
 

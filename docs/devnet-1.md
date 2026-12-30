@@ -4,7 +4,7 @@ This source revision adds an explicit devnet-1 wallet at `devnet1.html`, also
 packaged as a separate page in the extension. It does not change an existing
 devnet-0 wallet, migrate its seed or funds, or enable devnet-1 in the extension's
 website provider. The legacy vault, funding account and connected-site approvals
-remain on their original chain. The released v0.3.0 archive predates this work.
+remain on their original chain. Extension v0.4.0 includes this separate page.
 
 ## Network and account identity
 

@@ -37,3 +37,12 @@ Funding receipts are checked against their canonical block. Stealth payments add
 The automated suite covers encrypted persistence and recovery, origin permissions, isolated-worker lifecycle, approval expiry, conventional signatures, local EVM transfers and the existing GHOST frame fixtures. Live Hegota verification is read-only. It does not establish a live funded stealth round trip for this extension. This release has not received an independent security audit or Chrome Web Store review.
 
 Platform references: [Chrome offscreen documents](https://developer.chrome.com/docs/extensions/reference/api/offscreen), [extension CSP](https://developer.chrome.com/docs/extensions/reference/manifest/content-security-policy), [EIP-1193](https://eips.ethereum.org/EIPS/eip-1193), [EIP-6963](https://eips.ethereum.org/EIPS/eip-6963).
+
+## Separate devnet-1 page (v0.4.0)
+
+The footer opens an explicit devnet-1 profile in its own tab, on chain
+702633016. The vault, funding account and connected-site provider described
+above remain on devnet-0. The separate page keeps keys in its own worker and
+uses an encrypted file plus passphrase for recovery; it does not inherit the
+vault's recovery phrase, passkey or automatic lock. Closing its tab clears its
+keys. See [devnet-1 recovery and verification limits](devnet1.md).

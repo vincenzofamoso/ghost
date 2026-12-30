@@ -3,7 +3,7 @@
 Build this source revision and open **Devnet-1 wallet** in the extension footer.
 The page opens in its own tab. The old vault and website provider remain on
 devnet-0; this is an explicit new profile, not a network switch for old accounts.
-The currently linked v0.3.0 release predates this feature.
+This page is included in extension v0.4.0 and later.
 
 Create a new identity, export its encrypted file, generate a receiving address
 and preserve its discovery envelope. Only use test ETH from the devnet-1 faucet.

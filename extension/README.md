@@ -6,14 +6,13 @@ This is the extension package in the [public GHOST repository](https://github.co
 
 This source revision adds a [separate devnet-1 wallet page](docs/devnet1.md),
 opened from the footer. It has its own encrypted-file recovery and new profile;
-the existing vault and website provider remain on devnet-0. The v0.3.0 archive
-linked below predates this feature.
+the existing vault and website provider remain on devnet-0. This page is included in v0.4.0 and later.
 
 The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap proposal](https://ethereum-magicians.org/t/erc-8578-pq-stealth-account-bootstrap/30803). Its spend-time disclosure is part of that design: spending reveals the claim key and links the spent output to the published receiving identity. [Proposal scope and coverage](docs/proposal-scope.md) records the implemented paths and remaining work.
 
 ## Install
 
-1. Download `ghost-wallet-extension-0.3.3.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.3.3).
+1. Download `ghost-wallet-extension-0.4.0.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.4.0).
 2. Extract the ZIP. Keep the extracted `ghost-wallet-extension` folder in a stable location.
 3. Open `chrome://extensions` in Chrome, or `brave://extensions` in Brave.
 4. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`.
