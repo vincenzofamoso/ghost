@@ -471,6 +471,36 @@ try {
       [],
     );
   });
+  await check(
+    "navigation marks the open section and copy confirms",
+    async () => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await wallet
+        .getByRole("button", { name: "History", exact: true })
+        .click();
+      await wallet.getByText("No activity yet").waitFor();
+      assert.equal(
+        await wallet
+          .getByRole("button", { name: "History", exact: true })
+          .getAttribute("aria-current"),
+        "page",
+      );
+      assert.equal(
+        await wallet
+          .getByRole("button", { name: "Check transaction inclusion" })
+          .count(),
+        0,
+      );
+      await wallet.getByRole("button", { name: "Wallet", exact: true }).click();
+      const copyFunding = wallet.getByRole("button", { name: "Copy" }).first();
+      await copyFunding.click();
+      await wallet.getByText("Copied ✓").first().waitFor();
+      assert.match(
+        await wallet.evaluate(() => navigator.clipboard.readText()),
+        /^0x[0-9a-fA-F]{40}$/,
+      );
+    },
+  );
   await wallet.setViewportSize({ width: 380, height: 900 });
   await check("narrow layout has no horizontal overflow", async () =>
     assert.equal(

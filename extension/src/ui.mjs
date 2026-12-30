@@ -82,11 +82,46 @@ function card(title, ...nodes) {
   e.append(...nodes);
   return e;
 }
+function copied(b) {
+  const label = b.dataset.label || b.textContent;
+  b.dataset.label = label;
+  b.textContent = "Copied ✓";
+  b.classList.add("copied");
+  clearTimeout(b.copiedTimer);
+  b.copiedTimer = setTimeout(() => {
+    b.textContent = label;
+    b.classList.remove("copied");
+  }, 1600);
+}
+function copyButton(label, value, after) {
+  const b = button(
+    label,
+    async () => {
+      await navigator.clipboard.writeText(
+        typeof value === "function" ? value() : value,
+      );
+      copied(b);
+      after?.();
+    },
+    "quiet",
+  );
+  b.setAttribute("aria-label", label);
+  return b;
+}
 function copy(value) {
-  return button("Copy", () => navigator.clipboard.writeText(value), "quiet");
+  return copyButton("Copy", value);
+}
+function groupedAddress(value) {
+  if (!/^0x[0-9a-fA-F]{40}$/.test(value)) return el("code", value);
+  const c = el("code", undefined, "address-grouped");
+  c.title = value;
+  c.append("0x");
+  for (const g of value.slice(2).match(/.{1,4}/g))
+    c.append(el("span", g, "address-group"));
+  return c;
 }
 function address(value) {
-  return row(el("code", value), copy(value));
+  return row(groupedAddress(value), copy(value));
 }
 function eth(value) {
   return formatEther(BigInt(value ?? 0));
@@ -296,67 +331,49 @@ function shell(title = "Your wallet") {
   img.src = "mark.svg";
   img.alt = "";
   header.append(img, brand);
-  app.append(
-    header,
-    row(
-      el("span", "HEGOTA", "pill"),
-      el("span", status?.locked ? "Locked" : "Local encrypted vault", "muted"),
-    ),
+  const statusRow = row(
+    el("span", "HEGOTA", "pill"),
+    el("span", status?.locked ? "Locked" : "Local encrypted vault", "muted"),
   );
-  app.append(el("h1", title));
-  if (!status?.locked)
-    app.append(
-      row(
-        button(
-          "Wallet",
-          () => {
-            screen = "home";
-            render();
-          },
-          "quiet",
-        ),
-        button(
-          "Backup",
-          () => {
-            screen = "backup";
-            render();
-          },
-          "quiet",
-        ),
-        button(
-          "Learn",
-          () => {
-            screen = "learn";
-            render();
-          },
-          "quiet",
-        ),
-        button(
-          "RAILGUN",
-          () => {
-            screen = "railgun";
-            render();
-          },
-          "quiet",
-        ),
-        button(
-          "History",
-          () => {
-            screen = "history";
-            render();
-          },
-          "quiet",
-        ),
-        button(
-          "Lock",
-          async () => {
-            await api("lock");
-            await refresh();
-          },
-          "quiet",
-        ),
-      ),
+  statusRow.classList.add("status-row");
+  if (status?.vaultExists && !status?.locked) {
+    const lock = button(
+      "Lock",
+      async () => {
+        await api("lock");
+        await refresh();
+      },
+      "quiet lock-button",
     );
+    lock.title = "Lock GHOST now";
+    statusRow.append(lock);
+  }
+  app.append(header, statusRow);
+  app.append(el("h1", title));
+  if (!status?.locked) {
+    const nav = el("nav", undefined, "tabs");
+    nav.setAttribute("aria-label", "Wallet sections");
+    for (const [label, id] of [
+      ["Wallet", "home"],
+      ["Backup", "backup"],
+      ["Learn", "learn"],
+      ["RAILGUN", "railgun"],
+      ["History", "history"],
+    ]) {
+      const b = button(
+        label,
+        () => {
+          screen = id;
+          render();
+        },
+        "quiet tab",
+      );
+      if (screen === id || (id === "home" && screen === "faucet"))
+        b.setAttribute("aria-current", "page");
+      nav.append(b);
+    }
+    app.append(nav);
+  }
 }
 async function render() {
   clearTimeout(revealTimer);
@@ -505,6 +522,13 @@ async function railgun() {
       ),
     ),
   );
+  if (!state.enabled)
+    controls.append(
+      text(
+        "Unavailable: RAILGUN is not activated on this wallet network, so these controls stay off. Nothing is sent.",
+        "muted unavailable-note",
+      ),
+    );
   if (state.enabled && state.connected) {
     const amount = field("RAILGUN amount (ETH)", { placeholder: "0.001" });
     const fee = field("Maximum RAILGUN fee (ETH)", { value: "0.001" });
@@ -670,6 +694,16 @@ function onboarding() {
   );
   const file = field("Encrypted GHOST extension backup", { type: "file" });
   file.input.accept = ".json,application/json";
+  file.input.classList.add("file-input");
+  const fileName = el("span", "No backup selected", "file-name");
+  const pick = el("span", "Choose backup file", "file-pick");
+  pick.setAttribute("aria-hidden", "true");
+  const picker = el("span", undefined, "file-picker");
+  picker.append(pick, fileName);
+  file.wrap.append(picker);
+  file.input.addEventListener("change", () => {
+    fileName.textContent = file.input.files[0]?.name || "No backup selected";
+  });
   const restorePw = field("Backup password", { type: "password" });
   app.append(
     card(
@@ -788,27 +822,20 @@ function home() {
       "Stealth receive",
       receive.wrap,
       fingerprint,
-      button(
-        "Copy",
-        async () => {
-          await navigator.clipboard.writeText(meta);
-          if (fp) message("Receiving identity copied. Fingerprint " + fp + ".");
-        },
-        "quiet",
-      ),
+      copyButton("Copy", meta, () => {
+        if (fp) message("Receiving identity copied. Fingerprint " + fp + ".");
+      }),
       ...(fp
         ? [
-            button(
+            copyButton(
               "Copy payment link",
-              async () => {
-                await navigator.clipboard.writeText(paymentLink(meta));
+              () => paymentLink(meta),
+              () =>
                 message(
                   "Payment link copied. It opens the GHOST Lab with your identity filled in. Fingerprint " +
                     fp +
                     ".",
-                );
-              },
-              "quiet",
+                ),
             ),
           ]
         : []),
@@ -927,7 +954,17 @@ function home() {
   );
   const lockRow = el("label", undefined, "auto-lock");
   lockRow.append(el("span", "Auto-lock after"), lockSelect);
-  app.append(link, lockRow);
+  app.append(
+    card(
+      "Security",
+      lockRow,
+      text(
+        "GHOST also locks when the screen locks, when the browser restarts and after 12 hours.",
+        "muted",
+      ),
+    ),
+    link,
+  );
 }
 function shortAddress(value, fallback) {
   return value ? value.slice(0, 8) + "…" + value.slice(-6) : fallback;
@@ -1581,6 +1618,18 @@ function backup() {
   );
 }
 function history() {
+  if (!status.wallet.history.length) {
+    const empty = card(
+      "No activity yet",
+      text(
+        "Funding transfers, stealth spends and website transactions you approve appear here, with their inclusion status and explorer links.",
+        "muted",
+      ),
+    );
+    empty.classList.add("empty-state");
+    app.append(empty);
+    return;
+  }
   app.append(
     button(
       "Check transaction inclusion",
@@ -1595,28 +1644,26 @@ function history() {
       "muted",
     ),
   );
-  if (!status.wallet.history.length) app.append(text("No transactions yet."));
-  else
-    app.append(
-      row(
-        button(
-          "Export CSV",
-          () => {
-            downloadText(
-              "ghost-transactions.csv",
-              historyCsv(status.wallet.history, status.wallet.labels, EXPLORER),
-              "text/csv",
-            );
-            message(
-              "Exported " +
-                status.wallet.history.length +
-                " transactions with your labels. The file is not encrypted.",
-            );
-          },
-          "quiet",
-        ),
+  app.append(
+    row(
+      button(
+        "Export CSV",
+        () => {
+          downloadText(
+            "ghost-transactions.csv",
+            historyCsv(status.wallet.history, status.wallet.labels, EXPLORER),
+            "text/csv",
+          );
+          message(
+            "Exported " +
+              status.wallet.history.length +
+              " transactions with your labels. The file is not encrypted.",
+          );
+        },
+        "quiet",
       ),
-    );
+    ),
+  );
   const labelOf = (a) => status.wallet.labels?.[String(a).toLowerCase()];
   for (const h of status.wallet.history) {
     const link = el("a", h.hash);
