@@ -99,6 +99,7 @@ chrome.runtime.onMessage.addListener((m, s, reply) => {
     "lock",
     "summary",
     "reveal",
+    "verifyPassword",
     "generate",
     "importEnvelope",
     "setLabel",

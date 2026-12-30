@@ -15,6 +15,7 @@ import {
   validateRead,
 } from "./policy.mjs";
 import { rpcClient } from "./core/network.mjs";
+import { validRecord as validPasskey } from "./passkey.mjs";
 const rpc = rpcClient(RPC_URL),
   pending = new Map();
 let creating,
@@ -73,10 +74,11 @@ function ownHost(s) {
   );
 }
 async function state() {
-  const { vault, permissions = {} } = await chrome.storage.local.get([
-    "vault",
-    "permissions",
-  ]);
+  const {
+    vault,
+    permissions = {},
+    passkey,
+  } = await chrome.storage.local.get(["vault", "permissions", "passkey"]);
   const h = (await exists()) ? await host("status") : { open: false };
   return {
     vaultExists: !!vault,
@@ -85,6 +87,7 @@ async function state() {
     autoLockMinutes: await lockMinutes(),
     ...(h.open ? { wallet: await host("summary") } : {}),
     permissions: Object.keys(permissions),
+    passkey: validPasskey(passkey) ? { createdAt: passkey.createdAt } : null,
   };
 }
 async function notify() {
@@ -272,6 +275,7 @@ async function ui(m) {
         );
       const [vault, password] = args;
       encrypted(vault);
+      await chrome.storage.local.remove("passkey");
       const result = await host("unlock", [vault, password], true);
       try {
         // An upgraded backup was already re-sealed and stored by the vault.
@@ -285,6 +289,29 @@ async function ui(m) {
       setupBusy = false;
     }
   }
+  if (a === "passkeyRecord") {
+    const { passkey } = await chrome.storage.local.get("passkey");
+    if (!validPasskey(passkey)) fail("Passkey unlock is not set up");
+    return passkey;
+  }
+  if (a === "passkeyCheck") {
+    const { vault } = await chrome.storage.local.get("vault");
+    if (!vault || (await state()).locked) fail("Unlock GHOST first");
+    return passwordGuard(() => host("verifyPassword", [args[0], vault], true));
+  }
+  if (a === "passkeyEnroll") {
+    const [password, record] = args;
+    if (!validPasskey(record)) fail("Invalid passkey unlock data");
+    const { vault } = await chrome.storage.local.get("vault");
+    if (!vault || (await state()).locked) fail("Unlock GHOST first");
+    await passwordGuard(() => host("verifyPassword", [password, vault], true));
+    await chrome.storage.local.set({ passkey: record });
+    return { createdAt: record.createdAt };
+  }
+  if (a === "passkeyRemove") {
+    await chrome.storage.local.remove("passkey");
+    return true;
+  }
   if (a === "reveal") {
     const { vault } = await chrome.storage.local.get("vault");
     return passwordGuard(() => host("reveal", [args[0], vault], true));
@@ -295,7 +322,7 @@ async function ui(m) {
       await guardedUnlock(vault, args[0]);
       await lock();
     }
-    await chrome.storage.local.remove(["vault", "permissions"]);
+    await chrome.storage.local.remove(["vault", "permissions", "passkey"]);
     return true;
   }
   if (a === "revoke") {

@@ -31,6 +31,7 @@ The RAILGUN update preserves the existing vault schema, funding account derivati
 - Connected websites must request permission before seeing the funding address. Review each transaction or signature in the extension approval tab. Disconnect sites from the wallet dashboard.
 - Use **History → Check transaction inclusion** to reconcile saved submissions. Unknown outcomes are not automatically retried. Balances and history refresh only when requested.
 - The wallet locks after five minutes without wallet activity by default (choose 1, 5, 15 or 30 minutes in the wallet) on browser restart, when the screen locks, and after 12 hours at most. Repeated wrong passwords add a growing wait. Closing the popup keeps the unlocked session until that deadline. Use **Lock** to end it immediately.
+- Optionally turn on **passkey unlock** in the Security card to unlock with Touch ID, Windows Hello or a security key (PRF support required). It works on this device only; keep your password and encrypted backup.
 
 The native transfer limit is **0.01 ETH**, with a **0.005 ETH** maximum fee budget. The funding account uses conventional Ethereum signatures; GHOST stealth accounts use the pinned GHOST signing flow. Read [security and recovery](docs/security.md) before funding, including phrase-only recovery limits and the independent-audit status.
 

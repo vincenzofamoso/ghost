@@ -471,6 +471,86 @@ try {
       [],
     );
   });
+  await check("passkey unlock: setup, lock, unlock and removal", async () => {
+    // WebAuthn requires the focused page, as it is for a real user click.
+    await wallet.bringToFront();
+    const cdp = await context.newCDPSession(wallet);
+    await cdp.send("WebAuthn.enable");
+    const { authenticatorId } = await cdp.send(
+      "WebAuthn.addVirtualAuthenticator",
+      {
+        options: {
+          protocol: "ctap2",
+          ctap2Version: "ctap2_1",
+          transport: "internal",
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: true,
+          hasPrf: true,
+          automaticPresenceSimulation: true,
+        },
+      },
+    );
+    await wallet.getByRole("button", { name: "Wallet", exact: true }).click();
+    const box = wallet.locator(".passkey-settings");
+    await box.getByLabel("Wallet password").fill("wrong fixture password");
+    await box.getByRole("button", { name: "Set up passkey unlock" }).click();
+    await wallet.locator("#notice").waitFor();
+    const none = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
+    assert.equal(
+      none.credentials.length,
+      0,
+      "wrong password creates no passkey",
+    );
+    // A wrong attempt arms the backoff; wait it out before the real setup.
+    await wallet.waitForTimeout(1200);
+    await box.getByLabel("Wallet password").fill(password);
+    await box.getByRole("button", { name: "Set up passkey unlock" }).click();
+    await wallet.getByText("Passkey unlock is on.").waitFor();
+    const stored = await wallet.evaluate(() =>
+      chrome.storage.local.get("passkey"),
+    );
+    assert.ok(stored.passkey?.ciphertext);
+    assert.ok(!JSON.stringify(stored).includes(password));
+    await wallet.getByRole("button", { name: "Lock", exact: true }).click();
+    await wallet.getByRole("button", { name: "Unlock with passkey" }).click();
+    await wallet.getByRole("button", { name: "Wallet", exact: true }).waitFor();
+    await wallet.getByRole("button", { name: "Remove passkey unlock" }).click();
+    await wallet.getByText("Passkey unlock removed.").waitFor();
+    await wallet.getByRole("button", { name: "Lock", exact: true }).click();
+    await wallet.getByRole("button", { name: "Unlock wallet" }).waitFor();
+    assert.equal(
+      await wallet.getByRole("button", { name: "Unlock with passkey" }).count(),
+      0,
+    );
+    await wallet.getByLabel("Password").fill(password);
+    await wallet.getByRole("button", { name: "Unlock wallet" }).click();
+    await wallet.getByRole("button", { name: "Wallet", exact: true }).waitFor();
+    await cdp.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId });
+    const noPrf = await cdp.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        protocol: "ctap2",
+        ctap2Version: "ctap2_1",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        hasPrf: false,
+        automaticPresenceSimulation: true,
+      },
+    });
+    await box.getByLabel("Wallet password").fill(password);
+    await box.getByRole("button", { name: "Set up passkey unlock" }).click();
+    await wallet.getByText(/does not support PRF/).waitFor();
+    assert.equal(
+      (await wallet.evaluate(() => chrome.storage.local.get("passkey")))
+        .passkey,
+      undefined,
+    );
+    await cdp.send("WebAuthn.removeVirtualAuthenticator", {
+      authenticatorId: noPrf.authenticatorId,
+    });
+  });
   await check(
     "navigation marks the open section and copy confirms",
     async () => {

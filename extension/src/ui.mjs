@@ -1,4 +1,5 @@
 import { formatEther, parseEther, toHex } from "viem";
+import { enrollPasskey, passkeyPassword } from "./passkey.mjs";
 import {
   BRAND,
   CHAIN_HEX,
@@ -722,9 +723,24 @@ function onboarding() {
 }
 function locked() {
   const pw = field("Password", { type: "password" });
+  const passkeyUnlock = status.passkey
+    ? [
+        button(
+          "Unlock with passkey",
+          async () => {
+            const password = await passkeyPassword(await api("passkeyRecord"));
+            await api("unlock", password);
+            await refresh();
+          },
+          "primary passkey-unlock",
+        ),
+        text("Or use your password:", "muted"),
+      ]
+    : [];
   app.append(
     card(
       "Unlock GHOST",
+      ...passkeyUnlock,
       pw.wrap,
       button(
         "Unlock wallet",
@@ -962,9 +978,61 @@ function home() {
         "GHOST also locks when the screen locks, when the browser restarts and after 12 hours.",
         "muted",
       ),
+      passkeySettings(),
     ),
     link,
   );
+}
+function passkeySettings() {
+  const box = el("div", undefined, "passkey-settings");
+  box.append(el("h3", "Passkey unlock"));
+  if (status.passkey) {
+    box.append(
+      text(
+        "On since " +
+          new Date(status.passkey.createdAt).toLocaleDateString() +
+          ". Unlock with Touch ID, Windows Hello or a security key. Your password still works and is still needed to reveal the recovery phrase or erase the wallet.",
+        "muted",
+      ),
+      button(
+        "Remove passkey unlock",
+        async () => {
+          await api("passkeyRemove");
+          await refresh();
+          message(
+            "Passkey unlock removed. You can also delete the GHOST passkey from your browser or device settings.",
+          );
+        },
+        "quiet danger",
+      ),
+    );
+    return box;
+  }
+  const pw = field("Wallet password", { type: "password" });
+  box.append(
+    text(
+      "Unlock with Touch ID, Windows Hello or a security key instead of typing your password. It works on this device only, and needs a passkey with PRF support.",
+      "muted",
+    ),
+    pw.wrap,
+    button(
+      "Set up passkey unlock",
+      async () => {
+        const password = pw.input.value;
+        // Check the password first so a typo does not leave an unused passkey.
+        await api("passkeyCheck", password);
+        const record = await enrollPasskey(password);
+        await api("passkeyEnroll", password, record);
+        pw.input.value = "";
+        await refresh();
+        message(
+          "Passkey unlock is on. Keep your password and encrypted backup: a passkey does not replace them.",
+        );
+      },
+      "quiet",
+    ),
+  );
+  return box;
 }
 function shortAddress(value, fallback) {
   return value ? value.slice(0, 8) + "…" + value.slice(-6) : fallback;

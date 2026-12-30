@@ -32,6 +32,7 @@ self.onmessage = ({ data }) => {
           "lock",
           "summary",
           "reveal",
+          "verifyPassword",
           "generate",
           "importEnvelope",
           "setLabel",

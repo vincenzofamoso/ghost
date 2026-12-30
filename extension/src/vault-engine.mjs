@@ -304,6 +304,12 @@ export class VaultEngine {
       labels: { ...(this.payload.labels ?? {}) },
     };
   }
+  async verifyPassword(password, envelope) {
+    this.requireOpen();
+    const p = await unseal(envelope, password);
+    if (p.mnemonic !== this.payload.mnemonic) fail("Wallet changed");
+    return true;
+  }
   async reveal(password, envelope) {
     this.requireOpen();
     const p = await unseal(envelope, password);

@@ -621,3 +621,16 @@ button[data-unavailable="true"] {
 .address-group:first-of-type {
   margin-left: 0;
 }
+.passkey-settings {
+  border-top: 1px solid #303138;
+  margin-top: 16px;
+  padding-top: 14px;
+}
+.passkey-settings h3 {
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+.passkey-unlock {
+  width: 100%;
+  margin-bottom: 4px;
+}
