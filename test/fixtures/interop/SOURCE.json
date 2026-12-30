@@ -1,0 +1,12 @@
+{
+  "source": "https://github.com/siriusthemaster/erc8441-hegota-lifecycle",
+  "revision": "339b51f6cd1e332f171da11ed0a9d6c23667f0f6",
+  "profile": "sirius-interop-339b51f",
+  "network": "hegota-devnet-2",
+  "provenance": "synthetic",
+  "files": {
+    "derivation.json": "4c426e4597f96a94c060ae3edd539df22ba2f3a26afcbfb1aa6c311c4689a711",
+    "frames.json": "0df00ad9c5490ac1851d79c6ee975dcca5cc4c04ee7350a61c925009a62a47fc",
+    "receipts.json": "ae0866e81f3823129339f2dd982a713a12220be9331f03cf7cc4c696cb4a0a41"
+  }
+}

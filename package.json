@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "node --test test/*.test.mjs",
     "test:browser": "node scripts/browser.mjs",
+    "test:interop:browser": "node scripts/interop-browser.mjs",
     "probe": "node scripts/probe.mjs",
     "test:site": "node scripts/site-browser.mjs",
     "build:extension": "npm --prefix extension run build",

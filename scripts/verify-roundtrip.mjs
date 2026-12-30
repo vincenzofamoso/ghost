@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { keccak256, toHex } from "viem";
 import { rpcClient, inspectSpend } from "../src/network.mjs";
+import { requireEvidenceContext } from "../src/interop-profiles.mjs";
+import { runtimeHashes } from "../src/interop.mjs";
 const evidence = JSON.parse(await readFile(new URL("../public/data/ghost-roundtrip.json", import.meta.url)));
+requireEvidenceContext(evidence);
 const rpc = rpcClient();
 const code = await rpc("eth_getCode", [evidence.sender, toHex(evidence.spend.blockNumber)]);
 assert.equal(keccak256(code), evidence.account.runtimeCodeHash);
@@ -24,5 +27,6 @@ assert.equal(result.balanceEvidence.destinationDeltaWei, evidence.spend.amountWe
 assert.equal(String(-BigInt(result.balanceEvidence.senderDeltaWei)),
   String(BigInt(evidence.spend.amountWei) + BigInt(result.feeWei)));
 console.log(JSON.stringify({ hash: evidence.spend.hash, verifiedAt: new Date().toISOString(),
+  profile: evidence.profile, network: evidence.network, provenance: evidence.provenance, runtime: await runtimeHashes(code),
   paymentVerified: true, gasUsed: evidence.spend.gasUsed, feeWei: result.feeWei,
   scope: "Read-only receipt, committed code hash, native transfer log and block-boundary balance verification. Inclusion is not finality." }, null, 2));

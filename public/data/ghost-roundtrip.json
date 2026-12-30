@@ -84,5 +84,8 @@
       "outcome": "RPC rejected public-mempool state-gas budget. No inclusion claimed."
     }
   ],
-  "scope": "One self-funded PQ-only first spend with a pre-existing destination on Hegota devnet-0. Original GHOST bytecode, not the unpublished upstream reference layout. Not an audit, privacy guarantee, finality claim, AND-mode inclusion test, sponsored flow or mainnet benchmark."
+  "scope": "One self-funded PQ-only first spend with a pre-existing destination on Hegota devnet-0. Original GHOST bytecode, not the unpublished upstream reference layout. Not an audit, privacy guarantee, finality claim, AND-mode inclusion test, sponsored flow or mainnet benchmark.",
+  "profile": "ghost-devnet-0-v3",
+  "network": "hegota-devnet-0",
+  "provenance": "measured"
 }

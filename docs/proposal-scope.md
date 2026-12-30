@@ -23,3 +23,9 @@ GHOST must explain that boundary at receiving, spending and in product descripti
 | Final scheme ID, account prefix and current draft compatibility | Track upstream revisions explicitly. Preserve existing account/backup versions; do not silently reinterpret prior outputs. |
 
 The extension reuses a pinned GHOST core. Its own live-funded transfer validation is separate from the website's historical evidence. Full proposal coverage must not be claimed until the remaining paths are implemented and verified. Published upstream results do not establish GHOST execution results.
+
+The [offline interoperability adapter](interoperability.md) pins GHOST's original
+profile separately from Sirius's ML-KEM-1024 synthetic fixture profile. Both run
+through the browser worker with explicit profile and provenance labels. This is
+fixture compatibility evidence; existing wallets keep their original derivation
+and account version.

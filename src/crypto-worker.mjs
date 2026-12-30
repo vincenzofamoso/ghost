@@ -10,6 +10,7 @@ import { seal, unseal } from "./vault.mjs";
 import { bytesToHex, hexToBytes } from "viem";
 import { ACCOUNT_VERSION } from "./account.mjs";
 import { makePlan, planSummary } from "./frames.mjs";
+import { GHOST_PROFILE, backupProfile, REFERENCE_PROFILE } from "./interop-profiles.mjs";
 let owner = null,
   outputs = [],
   signatures = 0,
@@ -17,7 +18,16 @@ let owner = null,
 self.onmessage = async ({ data: { id, action, args = {} } }) => {
   try {
     let result;
-    if (action === "create") {
+    if (action === "interop") {
+      // Offline fixture checks use their own explicit profile and disposable
+      // inputs. They cannot select or replace this worker's wallet identity.
+      if (args.profile !== REFERENCE_PROFILE) throw Error("Unknown interoperability profile");
+      const adapter = await import("./interop.mjs");
+      if (args.operation === "derivation") result = await adapter.checkDerivationCase(args.case);
+      else if (args.operation === "frames") result = adapter.checkFrameCase(args.case);
+      else if (args.operation === "receipt") result = await adapter.verifyInteropReceipt(args.record, args.expect, args.runtime);
+      else throw Error("Unknown interoperability operation");
+    } else if (action === "create") {
       const next = await identity(undefined, args.mode);
       destroy(owner);
       owner = next;
@@ -54,6 +64,7 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
         {
           schema: "ghost/research-identity/v1",
           accountVersion: ACCOUNT_VERSION,
+          profile: GHOST_PROFILE,
           seed: bytesToHex(owner.seed),
           mode: owner.mode,
           outputs,
@@ -63,6 +74,7 @@ self.onmessage = async ({ data: { id, action, args = {} } }) => {
       );
     } else if (action === "restore") {
       const v = await unseal(args.envelope, args.password);
+      backupProfile(v);
       if (
         v.schema !== "ghost/research-identity/v1" ||
         !/^0x[0-9a-f]{64}$/i.test(v.seed) ||

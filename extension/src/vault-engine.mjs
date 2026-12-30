@@ -27,6 +27,7 @@ import {
 } from "./core/account.mjs";
 import { makePlan } from "./core/frames.mjs";
 import { needsKdfUpgrade, seal, unseal } from "./core/vault.mjs";
+import { GHOST_PROFILE, backupProfile } from "./core/interop-profiles.mjs";
 import {
   rpcClient,
   assertDevnet,
@@ -89,6 +90,7 @@ export class VaultEngine {
     if (this.locked()) fail("Unlock GHOST first", 4100);
   }
   async load(payload, password) {
+    backupProfile(payload);
     if (
       payload.schema !== SCHEMA ||
       payload.accountVersion !== ACCOUNT_VERSION ||
@@ -109,6 +111,7 @@ export class VaultEngine {
     if (backupChain !== CHAIN_ID)
       fail("This backup belongs to a different wallet network");
     payload.chainId = backupChain;
+    payload.profile = GHOST_PROFILE;
     if (
       !validLabels(
         payload.labels,
@@ -210,6 +213,7 @@ export class VaultEngine {
       {
         schema: SCHEMA,
         accountVersion: ACCOUNT_VERSION,
+        profile: GHOST_PROFILE,
         chainId: CHAIN_ID,
         mnemonic: phrase,
         mode,
