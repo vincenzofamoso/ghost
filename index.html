@@ -53,7 +53,7 @@
         </button>
         <nav class="site-nav" id="site-nav" aria-label="Main navigation">
           <a href="#technology">Technology</a><a href="#evidence">Evidence</a
-          ><a href="./docs.html">Technical guide</a
+          ><a href="#token">Token</a><a href="./docs.html">Technical guide</a
           ><a href="https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.4.0">Extension</a
           ><a class="nav-lab" href="./lab.html">Open wallet</a>
         </nav>
@@ -709,6 +709,67 @@
           </div>
         </div>
       </section>
+      <section class="section" id="token" aria-labelledby="token-heading">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">The GHOST token</p>
+              <h2 id="token-heading">Free wallet.<br />More for holders.</h2>
+            </div>
+            <p>
+              The wallet will always stay free to use. We are exploring ways
+              for token holders to get more out of GHOST, without making token
+              ownership a requirement for the core wallet.
+            </p>
+          </div>
+          <p class="utility-status">
+            <strong>Under exploration.</strong> The holder benefits below are
+            proposed directions and are not live.
+          </p>
+          <div class="utility-grid">
+            <article>
+              <h3>Lower fees</h3>
+              <p>
+                Discounted or free relay services and gas sponsorship for
+                stealth spends.
+              </p>
+              <p class="utility-example">
+                Example: a holder pays less to get a stealth spend on chain.
+              </p>
+            </article>
+            <article>
+              <h3>Premium tools</h3>
+              <p>Extra tools for people who use GHOST every day.</p>
+              <p class="utility-example">
+                Example: a DAO prepares 12 contributor payouts from one screen,
+                with a fresh receiving address for each payout.
+              </p>
+            </article>
+            <article>
+              <h3>Early access</h3>
+              <p>A chance for holders to try new builds first.</p>
+              <p class="utility-example">
+                Example: a future Hegota devnet profile before its public
+                release.
+              </p>
+            </article>
+            <article>
+              <h3>A voice in the roadmap</h3>
+              <p>Holder input on what GHOST builds next.</p>
+              <p class="utility-example">
+                Example: which feature or independent security review to
+                prioritise.
+              </p>
+            </article>
+          </div>
+          <p class="small-note utility-note">
+            As we approach Hegota, we will refine these directions and share
+            scope, eligibility and access details as features are finalised and
+            built. Network gas fees and third-party service costs may still
+            apply when using the free wallet.
+          </p>
+        </div>
+      </section>
       <section class="section" id="questions">
         <div class="wrap">
           <div class="section-head">
@@ -726,27 +787,32 @@
             <details>
               <summary>Which network does the GHOST wallet use?</summary>
               <p>
-                GHOST connects to Hegota, chain ID 705632405, for payment
-                discovery and frame-transaction spending. The wallet checks
-                the chain before funding or submitting a spend.
+                The original wallet and extension vault use Hegota devnet-0,
+                chain ID 705632405. A separate
+                <a href="./devnet1.html">devnet-1 wallet</a> uses chain ID
+                702633016 and its own identity and encrypted backups. Existing
+                wallets stay on their original profile. Both profiles check
+                the network before spending.
               </p>
             </details>
             <details>
               <summary>Do I need to connect a wallet to explore?</summary>
               <p>
-                No. Read the site, create a recipient and derive an
-                address without connecting a wallet. An installed wallet is
-                needed to fund an output with ETH. The recipient’s PQ keys
-                remain separate in the browser worker.
+                No. Read the site, create a recipient and derive an address
+                without connecting a wallet. Funding requires test ETH from
+                a funded wallet or the official faucet for the selected
+                network. The recipient’s PQ keys remain separate in the
+                browser worker.
               </p>
             </details>
             <details>
               <summary>Does GHOST use ML-DSA for spending?</summary>
               <p>
-                No. Discovery uses ML-KEM-768 combined with secp256k1 ECDH. The
-                tested spending proof uses the pinned 36-byte-key,
-                5,646-byte-signature leanSPHINCS profile accepted by Hegotá’s
-                protocol verifier.
+                No. Both profiles use leanSPHINCS for spending and ML-KEM
+                combined with secp256k1 ECDH for discovery. Devnet-0 uses
+                ML-KEM-768 with a 36-byte spending key and 5,646-byte signature.
+                The separate devnet-1 profile uses ML-KEM-1024 with a 40-byte
+                spending key and 6,772-byte signature.
               </p>
             </details>
             <details>
@@ -766,6 +832,35 @@
                   ><code>0xAe378623821742a916F78A8ADc32786dad954CeB</code></a
                 >. The token’s Ethereum network is separate from the wallet’s
                 Hegota payment and spending flow.
+              </p>
+            </details>
+            <details>
+              <summary>Do I need GHOST tokens to use the wallet?</summary>
+              <p>
+                No. The wallet will always stay free to use, and holding the
+                token is not required for the core wallet. Network gas fees
+                and third-party service costs may still apply.
+              </p>
+            </details>
+            <details>
+              <summary>What is the GHOST token for?</summary>
+              <p>
+                We are exploring lower relay and gas-sponsorship costs,
+                premium tools for daily use, early access to new builds and
+                holder input on the roadmap. These are proposed directions
+                for token utility. The
+                <a href="#token">token section</a> gives examples of what
+                they could look like.
+              </p>
+            </details>
+            <details>
+              <summary>Are the proposed holder benefits available today?</summary>
+              <p>
+                No. The holder benefits described here are under exploration
+                and are not live. As we approach Hegota, we will refine these
+                directions and share scope, eligibility and access details as
+                features are finalised and built. The free wallet remains
+                available independently of token ownership.
               </p>
             </details>
             <details>

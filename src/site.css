@@ -911,6 +911,47 @@ code {
   color: #e0c9bd;
 }
 
+/* token directions */
+.utility-status {
+  margin-bottom: 24px;
+  padding-left: 16px;
+  border-left: 3px solid var(--orange);
+  color: var(--muted);
+}
+.utility-status strong {
+  color: var(--text);
+}
+.utility-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.utility-grid article {
+  padding: 26px;
+  border: 1px solid var(--line);
+  background: var(--night);
+}
+.utility-grid h3 {
+  margin-bottom: 16px;
+}
+.utility-grid p {
+  color: var(--muted);
+}
+.utility-grid .utility-example {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.utility-note {
+  margin-top: 24px;
+  max-width: 900px;
+}
+@media (max-width: 680px) {
+  .utility-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* faq */
 .faq-list {
   border-top: 1px solid var(--line-2);
