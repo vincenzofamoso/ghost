@@ -634,3 +634,26 @@ button[data-unavailable="true"] {
   width: 100%;
   margin-bottom: 4px;
 }
+
+.dest-hint {
+  margin: -4px 0 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #a4a5ae;
+}
+.dest-hint:empty {
+  display: none;
+}
+.dest-hint[data-level="ok"] {
+  color: #a4dcc6;
+}
+.dest-hint[data-level="warn"] {
+  color: #ffc691;
+  font-weight: 600;
+}
+.dest-hint[data-level="error"] {
+  color: #ff9c9c;
+}
+input[aria-invalid="true"] {
+  border-color: #ff9c9c;
+}

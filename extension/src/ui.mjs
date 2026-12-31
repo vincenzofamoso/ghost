@@ -21,6 +21,7 @@ import {
   slotMessage,
 } from "./identity.mjs";
 import { LABEL_MAX, historyCsv } from "./labels.mjs";
+import { checkDestination } from "./destination.mjs";
 import { RAILGUN_DOCS } from "./railgun-policy.mjs";
 const app = document.querySelector("#app"),
   approval = new URL(location.href).searchParams.get("approval");
@@ -1450,16 +1451,31 @@ function send(from, stealth, to = "") {
   const dest = field("Destination address", { value: to }),
     amount = field("Amount (ETH)", { placeholder: "0.001" }),
     fee = field("Maximum fee (ETH)", { value: "0.002" });
+  const destHint = el("p", "", "dest-hint");
+  destHint.setAttribute("role", "status");
+  const checkDest = () => {
+    const r = checkDestination(dest.input.value, status.wallet, from);
+    destHint.textContent = r.text;
+    destHint.dataset.level = r.level;
+    dest.input.setAttribute("aria-invalid", String(r.level === "error"));
+    return r;
+  };
+  dest.input.addEventListener("input", checkDest);
+  if (to) checkDest();
   app.append(
     card(
       stealth ? "Hegota frame transaction" : "Funding account transfer",
       address(from),
       dest.wrap,
+      destHint,
       amount.wrap,
       ...(stealth ? [fee.wrap] : []),
       button(
         "Review transaction",
         async () => {
+          const d = checkDest();
+          if (d.level === "error" || d.level === "empty")
+            throw Error(d.text || "Enter a destination address");
           const value = parseEther(amount.input.value);
           if (value <= 0n) throw Error("Enter an amount greater than zero");
           const review = stealth

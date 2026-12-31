@@ -217,7 +217,24 @@ try {
     },
   );
   await wallet.getByRole("button", { name: "Send ETH", exact: true }).click();
+  await check("destination check blocks a broken checksum", async () => {
+    // EIP-55 test vector with one letter's case flipped
+    await wallet
+      .getByLabel("Destination address")
+      .fill("0x52908400098527886E0F7030069857D2E4169Ee7");
+    await wallet
+      .getByText("do not match this address's checksum", { exact: false })
+      .waitFor();
+    await wallet.getByLabel("Amount (ETH)").fill("0.001");
+    await wallet.getByRole("button", { name: "Review transaction" }).click();
+    await wallet.waitForTimeout(300);
+    assert.equal(
+      await wallet.getByRole("button", { name: "Approve transaction" }).count(),
+      0,
+    );
+  });
   await wallet.getByLabel("Destination address").fill(to);
+  await wallet.getByText("New address", { exact: false }).waitFor();
   await wallet.getByLabel("Amount (ETH)").fill("0.001");
   await wallet.getByRole("button", { name: "Review transaction" }).click();
   await check("review does not broadcast", async () => {
