@@ -46,3 +46,18 @@ above remain on devnet-0. The separate page keeps keys in its own worker and
 uses an encrypted file plus passphrase for recovery; it does not inherit the
 vault's recovery phrase, passkey or automatic lock. Closing its tab clears its
 keys. See [devnet-1 recovery and verification limits](devnet1.md).
+
+## Destination checks and hidden balances (v0.4.1)
+
+The send form checks the destination locally before review. A malformed address,
+a mixed-case address whose EIP-55 checksum does not match, or the sending
+account itself blocks review. An address equal to a known one (this wallet's
+accounts, labels and history) is named. An address that shares the first and
+last four hex characters with a known address but differs in between gets an
+address-poisoning warning; it is a warning, not a block, and it cannot catch a
+look-alike of an address GHOST has never seen. Recent destinations come from
+this wallet's encrypted history and fill the exact stored address.
+
+Hide balances is a display setting stored in the extension page's local
+storage. It masks amounts on the wallet, RAILGUN and history screens only.
+Review and approval screens always show the real amount and fee.

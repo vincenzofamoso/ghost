@@ -16,7 +16,7 @@ not yet measured. The separate profile is included in extension v0.4.0.
 
 The Chrome/Brave extension lives in [extension/](extension/) alongside the website, web wallet and protocol code. Its encrypted local vault, funding account, stealth receiving, faucet, visual guide and website approval flow are maintained in this repository.
 
-**[Download the extension](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.4.0)** and follow the [installation and upgrade instructions](extension/README.md#install). Source, tests and packaging are public; no repository invitation is needed.
+**[Download the extension](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.4.1)** and follow the [installation and upgrade instructions](extension/README.md#install). Source, tests and packaging are public; no repository invitation is needed.
 
 To build it from the repository root:
 

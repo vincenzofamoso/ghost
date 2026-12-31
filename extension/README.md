@@ -12,7 +12,7 @@ The product goal is to implement Sirius's [original PQ Stealth Account Bootstrap
 
 ## Install
 
-1. Download `ghost-wallet-extension-0.4.0.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.4.0).
+1. Download `ghost-wallet-extension-0.4.1.zip` and `SHA256SUMS` from the public [extension release](https://github.com/vincenzofamoso/ghost/releases/tag/extension-v0.4.1).
 2. Extract the ZIP. Keep the extracted `ghost-wallet-extension` folder in a stable location.
 3. Open `chrome://extensions` in Chrome, or `brave://extensions` in Brave.
 4. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`.
