@@ -530,6 +530,14 @@ a.button:hover {
 .status-row {
   min-height: 42px;
 }
+.status-row .eye-button {
+  margin-left: auto;
+  min-height: 34px;
+  padding: 6px 12px;
+}
+.status-row .eye-button + .lock-button {
+  margin-left: 0;
+}
 .status-row .lock-button {
   margin-left: auto;
   min-height: 34px;

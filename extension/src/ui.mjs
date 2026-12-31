@@ -131,8 +131,16 @@ function eth(value) {
 const BALANCE_STALE_MS = 30000;
 let balanceLoading = false,
   balanceError = false;
+// Hide balances: a privacy screen for screen sharing and public places.
+// Only display changes; review and approval screens always show amounts.
+const HIDE_KEY = "ghost.hideBalances";
+let hideBalances = localStorage.getItem(HIDE_KEY) === "1";
+const HIDDEN = "•••••• ETH";
+function shown(value) {
+  return hideBalances ? HIDDEN : eth(value) + " ETH";
+}
 function balanceText(addr) {
-  if (balances[addr] !== undefined) return eth(balances[addr]) + " ETH";
+  if (balances[addr] !== undefined) return shown(balances[addr]);
   if (balanceLoading) return "Checking balance…";
   return balanceError ? "Balance unavailable" : "— ETH";
 }
@@ -348,7 +356,18 @@ function shell(title = "Your wallet") {
       "quiet lock-button",
     );
     lock.title = "Lock GHOST now";
-    statusRow.append(lock);
+    const eye = button(
+      hideBalances ? "Show balances" : "Hide balances",
+      () => {
+        hideBalances = !hideBalances;
+        localStorage.setItem(HIDE_KEY, hideBalances ? "1" : "0");
+        render();
+      },
+      "quiet eye-button",
+    );
+    eye.setAttribute("aria-pressed", String(hideBalances));
+    eye.title = "Hide amounts while sharing your screen";
+    statusRow.append(eye, lock);
   }
   app.append(header, statusRow);
   app.append(el("h1", title));
@@ -437,7 +456,7 @@ async function railgun() {
     ],
     [
       "RAILGUN",
-      state.balance ? eth(state.balance.spendable) + " ETH" : "Private notes",
+      state.balance ? shown(state.balance.spendable) : "Private notes",
       "Local private-balance scan",
       railgunStep === 2 || railgunStep === 3,
     ],
@@ -572,7 +591,7 @@ async function railgun() {
   for (const h of state.history) {
     const entry = card(
       h.kind.toUpperCase() + " · " + h.state,
-      text(eth(h.amount) + " ETH"),
+      text(shown(h.amount)),
     );
     if (h.hash) entry.append(address(h.hash));
     if (["unknown", "submitted", "submitting"].includes(h.state)) {
@@ -1433,7 +1452,7 @@ function faucet() {
       ),
       text(
         balances[w.address] !== undefined
-          ? "Observed funding balance: " + eth(balances[w.address]) + " ETH"
+          ? "Observed funding balance: " + shown(balances[w.address])
           : "Balance not checked in this session.",
         "balance-note",
       ),
@@ -1785,7 +1804,7 @@ function history() {
             ? "Stealth frame payment"
             : "Funding account transaction",
         ),
-        text(eth(h.value) + " ETH"),
+        text(shown(h.value)),
         ...(labelOf(h.from) ? [text("From " + labelOf(h.from), "muted")] : []),
         ...(labelOf(h.to) ? [text("To " + labelOf(h.to), "muted")] : []),
         address(h.to),

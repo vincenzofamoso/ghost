@@ -581,6 +581,19 @@ try {
       );
     },
   );
+  await check("hide balances masks amounts and survives a reload", async () => {
+    await wallet.getByRole("button", { name: "Wallet", exact: true }).click();
+    await wallet.getByRole("button", { name: "Hide balances" }).click();
+    await wallet.getByText("•••••• ETH").first().waitFor();
+    assert.equal(
+      await wallet.locator("[data-balance]", { hasText: /\d ETH/ }).count(),
+      0,
+    );
+    await wallet.reload();
+    await wallet.getByRole("button", { name: "Show balances" }).waitFor();
+    await wallet.getByRole("button", { name: "Show balances" }).click();
+    await wallet.getByRole("button", { name: "Hide balances" }).waitFor();
+  });
   await wallet.setViewportSize({ width: 380, height: 900 });
   await check("narrow layout has no horizontal overflow", async () =>
     assert.equal(
