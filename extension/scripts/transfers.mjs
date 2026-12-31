@@ -264,6 +264,21 @@ try {
   await check("receipt is reconciled against its canonical block", async () => {
     await wallet.getByText("INCLUDED", { exact: true }).waitFor();
   });
+  await check("recent destinations fill the send form", async () => {
+    await wallet.getByRole("button", { name: "Wallet", exact: true }).click();
+    await wallet.getByRole("button", { name: "Send ETH", exact: true }).click();
+    await wallet.getByRole("button", { name: "Send to " + to }).click();
+    assert.equal(
+      (
+        await wallet.getByLabel("Destination address").inputValue()
+      ).toLowerCase(),
+      to,
+    );
+    await wallet
+      .getByText("You have sent to this address before", { exact: false })
+      .waitFor();
+    await wallet.getByRole("button", { name: "History", exact: true }).click();
+  });
   const dapp = await context.newPage();
   await dapp.goto(origin);
   await dapp.waitForFunction(() => window.ghost);

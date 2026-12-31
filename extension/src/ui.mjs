@@ -21,7 +21,7 @@ import {
   slotMessage,
 } from "./identity.mjs";
 import { LABEL_MAX, historyCsv } from "./labels.mjs";
-import { checkDestination } from "./destination.mjs";
+import { checkDestination, recentDestinations } from "./destination.mjs";
 import { RAILGUN_DOCS } from "./railgun-policy.mjs";
 const app = document.querySelector("#app"),
   approval = new URL(location.href).searchParams.get("approval");
@@ -1462,11 +1462,34 @@ function send(from, stealth, to = "") {
   };
   dest.input.addEventListener("input", checkDest);
   if (to) checkDest();
+  const recent = recentDestinations(status.wallet, from);
+  const picks = el("div", undefined, "dest-recent");
+  if (recent.length && !to) {
+    picks.append(el("span", "Recent", "muted"));
+    for (const r of recent) {
+      const chip = button(
+        r.label || r.address.slice(0, 6) + "…" + r.address.slice(-4),
+        () => {
+          dest.input.value = r.address;
+          checkDest();
+          amount.input.focus();
+        },
+        "quiet chip",
+      );
+      chip.title = r.address;
+      chip.setAttribute(
+        "aria-label",
+        "Send to " + (r.label ? r.label + " " : "") + r.address,
+      );
+      picks.append(chip);
+    }
+  }
   app.append(
     card(
       stealth ? "Hegota frame transaction" : "Funding account transfer",
       address(from),
       dest.wrap,
+      ...(picks.childElementCount ? [picks] : []),
       destHint,
       amount.wrap,
       ...(stealth ? [fee.wrap] : []),

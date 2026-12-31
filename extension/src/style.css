@@ -657,3 +657,15 @@ button[data-unavailable="true"] {
 input[aria-invalid="true"] {
   border-color: #ff9c9c;
 }
+.dest-recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: -2px 0 8px;
+}
+.dest-recent .chip {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+}
